@@ -142,7 +142,9 @@ void panic(const char *fmt, ...)
 #endif
 
 	exynos_ss_early_dump();
+#ifdef CONFIG_SCHED_DEBUG
 	sysrq_sched_debug_show();
+#endif
 
 	/*
 	 * If we have crashed and we have a crash kernel loaded let it handle
