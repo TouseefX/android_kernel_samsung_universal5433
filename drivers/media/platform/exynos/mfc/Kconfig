@@ -25,3 +25,13 @@ prompt "MFC version 8"
 	bool
 	depends on ARCH_EXYNOS5
 endchoice
+
+config SEC_MFC_TRACE
+	bool "Samsung MFC ring-buffer tracing"
+	depends on VIDEO_EXYNOS_MFC
+	default n
+	---help---
+	  Keeps a 2 x 1024 entry ring buffer of MFC (hardware video codec)
+	  operations, written with snprintf() on every operation. That is 180 KB
+	  of .bss plus snprintf() work in the codec hot path. Enable only when
+	  debugging the MFC driver.
