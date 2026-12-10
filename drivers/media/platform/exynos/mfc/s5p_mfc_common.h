@@ -226,6 +226,7 @@ struct _mfc_trace {
 	char str[MFC_TRACE_STR_LEN];
 };
 
+#ifdef CONFIG_SEC_MFC_TRACE
 #define MFC_TRACE_DEV(fmt, args...)							\
 	do {											\
 		int cpu = raw_smp_processor_id();						\
@@ -245,6 +246,10 @@ struct _mfc_trace {
 		snprintf(dev->mfc_trace[cnt].str, MFC_TRACE_STR_LEN,			\
 				"[d:%d, c:%d] " fmt, ctx->dev->id, ctx->num, ##args);		\
 	} while(0)
+#else
+#define MFC_TRACE_DEV(fmt, args...) do { } while (0)
+#define MFC_TRACE_CTX(fmt, args...) do { } while (0)
+#endif /* CONFIG_SEC_MFC_TRACE */
 
 /**
  * struct s5p_mfc_buf - MFC buffer
