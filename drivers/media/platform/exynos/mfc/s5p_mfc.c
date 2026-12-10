@@ -2988,7 +2988,9 @@ static int s5p_mfc_probe(struct platform_device *pdev)
 #endif
 
 	atomic_set(&dev->trace_ref, 0);
+#ifdef CONFIG_SEC_MFC_TRACE
 	dev->mfc_trace = g_mfc_trace[dev->id];
+#endif
 
 	ret = s5p_mfc_init_pm(dev);
 	if (ret < 0) {
