@@ -71,7 +71,9 @@ module_param(debug_ts, int, S_IRUGO | S_IWUSR);
 int no_order;
 module_param(no_order, int, S_IRUGO | S_IWUSR);
 
+#ifdef CONFIG_SEC_MFC_TRACE
 struct _mfc_trace g_mfc_trace[MFC_DEV_NUM_MAX][MFC_TRACE_COUNT_MAX];
+#endif
 struct s5p_mfc_dev *g_mfc_dev[MFC_DEV_NUM_MAX];
 
 #ifdef CONFIG_EXYNOS_CONTENT_PATH_PROTECTION
