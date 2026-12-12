@@ -10,7 +10,7 @@
 */
 /dts-v1/;
 #include "exynos5433-gts2_common.dtsi"
-#include "extra.dtsi"
+#include "graft-soc-and-pinctrl.dtsi"
 #include "exynos5433-gts210_gpio_03.dtsi"
 #include "exynos5433-gts210_battery_03.dtsi"
 #include "exynos5433-modem-ss333.dtsi"
