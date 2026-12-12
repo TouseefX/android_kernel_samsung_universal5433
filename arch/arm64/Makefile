@@ -20,13 +20,18 @@ CPPFLAGS_vmlinux.lds = -DTEXT_OFFSET=$(TEXT_OFFSET)
 OBJCOPYFLAGS	:=-O binary -R .note -R .note.gnu.build-id -R .comment -S
 GZFLAGS		:=-9
 
-LIBGCC 		:= $(shell $(CC) $(KBUILD_CFLAGS) -print-libgcc-file-name)
+# NOTE: KBUILD_CFLAGS is recursive here, and cc-option expands to a
+# reference of KBUILD_CFLAGS. Passing it to $(shell) inside a := line
+# makes the variable reference itself. CC alone is sufficient.
+LIBGCC 		:= $(shell $(CC) -print-libgcc-file-name)
 
 KBUILD_DEFCONFIG := defconfig
 
 KBUILD_CFLAGS	+= -mgeneral-regs-only
 KBUILD_CFLAGS	+= -fno-pic
-KBUILD_CFLAGS	+= $(call cc-option, -mpc-relative-literal-loads)
+# use -mno- form so cc-option's KBUILD_CFLAGS reference is only
+# evaluated in the probe, not stored in KBUILD_CFLAGS itself.
+KBUILD_CFLAGS	+= $(call cc-option,-mno-mpc-relative-literal-loads,) $(call cc-option,-mpc-relative-literal-loads)
 
 ifeq ($(CONFIG_CC_STACKPROTECTOR),y)
 KBUILD_CFLAGS	+=-fstack-protector-all
