@@ -118,6 +118,33 @@ void *kmemdup(const void *src, size_t len, gfp_t gfp)
 EXPORT_SYMBOL(kmemdup);
 
 /**
+ * kmemdup_nul - Create a NUL-terminated string from unterminated data
+ * @s: The data to stringify
+ * @len: The size of the data
+ * @gfp: the GFP mask used in the kmalloc() call when allocating memory
+ *
+ * Backport of the upstream (3.17+) helper. KernelSU >= ee6f4c6d depends on it
+ * for the SELinux context parser, which this tree does not provide.
+ */
+char *kmemdup_nul(const char *s, size_t len, gfp_t gfp)
+{
+	size_t vlen;
+	char *buf;
+
+	if (!s)
+		return NULL;
+
+	vlen = strlen(s) > len ? strlen(s) : len;
+	buf = kmalloc_track_caller(vlen + 1, gfp);
+	if (buf) {
+		memcpy(buf, s, vlen);
+		buf[vlen] = '\0';
+	}
+	return buf;
+}
+EXPORT_SYMBOL(kmemdup_nul);
+
+/**
  * memdup_user - duplicate memory region from user space
  *
  * @src: source address in user space
