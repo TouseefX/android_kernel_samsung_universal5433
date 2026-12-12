@@ -13,6 +13,8 @@
 #ifndef __ASM_ARCH_PMU_H
 #define __ASM_ARCH_PMU_H __FILE__
 
+#include <linux/types.h>
+
 #define PMU_TABLE_END	NULL
 #define CLUSTER_NUM	2
 #define CPUS_PER_CLUSTER	4
