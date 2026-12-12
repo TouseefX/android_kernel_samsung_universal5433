@@ -580,6 +580,14 @@ void exynos_idle_clock_down(bool on, enum cpu_type cluster)
 }
 #endif
 
+/*
+ * arm64: the finisher argument is gone. cpu_suspend() now delegates to
+ * cpu_ops[cpu]->cpu_suspend(), which IS the finisher (see cpu-ops-smc.c).
+ * The 5433 finisher there decides whether to enter the deep state at all;
+ * by default it refuses, because the legacy S3C SMC interface exposes no
+ * documented resume path. The flags that used to select c2_finisher are
+ * passed as the argument instead of selecting a callback.
+ */
 static int exynos_enter_core0_aftr(struct cpuidle_device *dev,
 				struct cpuidle_driver *drv,
 				int index)
@@ -612,7 +620,7 @@ static int exynos_enter_core0_aftr(struct cpuidle_device *dev,
 
 	cpu_pm_enter();
 
-	ret = cpu_suspend(0, idle_finisher);
+	ret = cpu_suspend(0);
 	if (ret)
 		exynos_central_sequencer_ctrl(false);
 
@@ -824,7 +832,7 @@ static int exynos_enter_core0_lpa(struct cpuidle_device *dev,
 	tmp &= ~(1 << 4);
 	__raw_writel(tmp, EXYNOS5430_ENABLE_ACLK_MIF3);
 
-	ret = cpu_suspend(0, idle_finisher);
+	ret = cpu_suspend(0);
 	if (ret) {
 		exynos_central_sequencer_ctrl(false);
 
@@ -1071,7 +1079,7 @@ static int exynos_enter_c2(struct cpuidle_device *dev,
 
 	exynos5433_cpu_down(cpuid);
 
-	ret = cpu_suspend(flags, c2_finisher);
+	ret = cpu_suspend(flags);
 	if (ret)
 		exynos5433_cpu_up(cpuid);
 
