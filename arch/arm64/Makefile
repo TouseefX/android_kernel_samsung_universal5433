@@ -20,20 +20,13 @@ CPPFLAGS_vmlinux.lds = -DTEXT_OFFSET=$(TEXT_OFFSET)
 OBJCOPYFLAGS	:=-O binary -R .note -R .note.gnu.build-id -R .comment -S
 GZFLAGS		:=-9
 
-# NOTE: KBUILD_CFLAGS is recursive here, and cc-option expands to a
-# reference of KBUILD_CFLAGS. Passing it to $(shell) inside a := line
-# makes the variable reference itself. CC alone is sufficient.
-LIBGCC 		:= $(shell $(CC) -print-libgcc-file-name)
+LIBGCC 		:= $(shell $(CC) $(KBUILD_CFLAGS) -print-libgcc-file-name)
 
 KBUILD_DEFCONFIG := defconfig
 
 KBUILD_CFLAGS	+= -mgeneral-regs-only
 KBUILD_CFLAGS	+= -fno-pic
-# NOTE: cc-option must NOT be used here. In 3.10.108 scripts/Kbuild.include
-# it expands to a reference of $(KBUILD_CFLAGS), so storing it in
-# KBUILD_CFLAGS creates a self-reference that any later $(shell) use trips.
-# -mpc-relative-literal-loads is GCC 5+; the aarch64-linux-android 4.9
-# toolchain would reject it, so cc-option returns empty for it anyway.
+KBUILD_CFLAGS	+= $(call cc-option, -mpc-relative-literal-loads)
 
 ifeq ($(CONFIG_CC_STACKPROTECTOR),y)
 KBUILD_CFLAGS	+=-fstack-protector-all
