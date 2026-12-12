@@ -1,0 +1,263 @@
+/* arm32-only nodes grafted into the arm64 exynos5433.dtsi.
+ * Wrapped in / { } so they become children of root. */
+/ {
+/* ---- sysreg_disp  (arm32 lines 1616-1619, 4 lines) ---- */
+	sysreg_disp: sysreg_disp@13B81004 {
+		compatible = "samsung,exynos5-sysreg_disp";
+		reg = <0x13B81004 0x4>;
+	};
+
+/* ---- mdma1  (arm32 lines 359-368, 10 lines) ---- */
+		mdma1: mdma1@12500000 {
+			compatible = "arm,pl330", "arm,primecell";
+			reg = <0x12500000 0x1000>;
+			interrupts = <0 271 0>;
+			clocks = <&clock 2212>;
+			clock-names = "apb_pclk";
+			#dma-cells = <1>;
+			#dma-channels = <4>;
+			#dma-requests = <1>;
+		};
+
+/* ---- firmware  (arm32 lines 114-129, 16 lines) ---- */
+	firmware: firmware {
+		android {
+			compatible = "android,firmware";
+			fstab {
+				compatible = "android,fstab";
+				 system {
+					compatible = "android,system";
+					dev = "/dev/block/platform/15540000.dwmmc0/by-name/SYSTEM";
+					type = "ext4";
+					mnt_flags = "ro,barrier=1,discard";
+					fsmgr_flags = "wait";
+					status = "ok";
+				};
+			};
+		};
+	};
+
+/* ---- spd_mipi_dphy_m4s4  (arm32 lines 1282-1284, 3 lines) ---- */
+		spd_mipi_dphy_m4s4: spd-mipi-dphy-m4s4@105c4080 {
+			compatible = "samsung,exynos-spd";
+		};
+
+/* ---- dwc3_usb2_phy_0  (arm32 lines 1907-1909, 3 lines) ---- */
+	dwc3_usb2_phy_0: usbphy@0 {
+		compatible = "samsung,exynos5-usb2phy-dummy";
+	};
+
+/* ---- dwc3_usb2_phy_1  (arm32 lines 1911-1913, 3 lines) ---- */
+	dwc3_usb2_phy_1: usbphy@1 {
+		compatible = "samsung,exynos5-usb2phy-dummy";
+	};
+
+/* ---- dwc3_usb3_phy_0  (arm32 lines 1915-1927, 13 lines) ---- */
+	dwc3_usb3_phy_0: usbphy@15500000 {
+		compatible = "samsung,exynos5430-usb3phy";
+		reg = <0x15500000 0x100>;
+		clocks = <&clock 1>, <&clock 2173>;
+		clock-names = "ext_xtal", "usbdrd30";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		usbphy-sys {
+			reg = <0x105C0704 0x4>;
+		};
+	};
+
+/* ---- dwc3_usb3_phy_1  (arm32 lines 1929-1941, 13 lines) ---- */
+	dwc3_usb3_phy_1: usbphy@15580000 {
+		compatible = "samsung,exynos5430-usb3phy";
+		reg = <0x15580000 0x100>;
+		clocks = <&clock 1>, <&clock 2179>;
+		clock-names = "ext_xtal", "usbdrd30";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		usbphy-sys {
+			reg = <0x105C0728 0x4>;
+		};
+	};
+
+/* ---- decon_fb1  (arm32 lines 1532-1614, 83 lines) ---- */
+	decon_fb1: decon_fb1 {
+		compatible = "samsung,exynos5-disp1_driver";
+
+		reg = <0x13880000 0x40000>, <0x139f0000 0x10000>, <0x139e0000 0x48>;
+
+		samsung,power-domain = <&spd_decon>;
+
+		interrupts = <0 210 0>, <0 211 0>, <0 212 0>, <0 206 0>;
+
+		gpios = <&gpf5 5 0xf>;
+
+		pinctrl-names = "turnon_tes", "turnoff_tes";
+		pinctrl-0 = <&disp1_teson>;
+		pinctrl-1 = <&disp1_tesoff>;
+
+		clock-names =
+			"gate_dsd", "gate_decon_tv", "gate_mic1", "gate_dsim1",
+			"aclk_disp_333", "dout_aclk_disp_333", "dout_mfc_pll", "dout_pclk_disp",
+			"dout_sclk_dsd", "mout_sclk_dsd_c", "mout_sclk_dsd_b", "mout_sclk_dsd_a",
+			"mout_mfc_pll_div2", "mout_sclk_dsd_user", "sclk_dsd_disp",
+			"dout_sclk_decon_tv_eclk", "dout_sclk_decon_tv_eclk_disp", "dout_sclk_decon_tv_vclk", "dout_sclk_decon_tv_vclk_disp",
+			"dout_sclk_dsim1", "dout_sclk_dsim1_disp",
+			"mout_aclk_disp_333_a", "mout_aclk_disp_333_b", "mout_aclk_disp_333_user", "mout_bus_pll_div2",
+			"mout_disp_pll", "mout_mfc_pll_div2", "mout_sclk_decon_tv_eclk", "mout_sclk_decon_tv_eclk_a",
+			"mout_sclk_decon_tv_eclk_b", "mout_sclk_decon_tv_eclk_c", "mout_sclk_decon_tv_eclk_user",
+			"mout_sclk_decon_vclk_a", "mout_sclk_decon_vclk_b", "mout_sclk_decon_vclk_c",
+			"mout_sclk_decon_vclk_user", "mout_sclk_dsd_a", "mout_sclk_dsd_user", "mout_sclk_dsim1_a_disp", "mout_sclk_dsim1_b_disp",
+			"mout_sclk_dsim1_a", "mout_sclk_dsim1_b", "mout_sclk_dsim1_c", "mout_sclk_dsim1_user",
+			"oscclk", "sclk_decon_tv_eclk_disp",
+			"sclk_dsim1_disp",
+			"mout_phyclk_mipidphy1_rxclkesc0_user", "phyclk_mipidphy1_rxclkesc0", "phyclk_mipidphy1_rxclkesc0_phy",
+			"mout_phyclk_mipidphy1_bitclkdiv8_user", "phyclk_mipidphy1_bitclkdiv8", "phyclk_mipidphy1_bitclkdiv8_phy",
+			"disp_pll", "mout_sclk_decon_tv_vclk_c_disp", "mout_sclk_decon_tv_vclk_b_disp", "mout_sclk_decon_tv_vclk_a_disp";
+
+		clocks =
+			/*gate_dsd*/ <&clock 2103>, /*gate_decon_tv*/ <&clock 2111>, /*gate_mic1*/ <&clock 2106>, /*gate_dsim1*/ <&clock 2107>,
+			/*aclk_disp_333*/ <&clock 321>, /*dout_aclk_disp_333*/ <&clock 4116>, /*dout_mfc_pll*/ <&clock 4102>, /*dout_pclk_disp*/ <&clock 4140>,
+			/*dout_sclk_dsd*/ <&clock 4119>, /*mout_sclk_dsd_c*/ <&clock 3102>, /*mout_sclk_dsd_b*/ <&clock 3101>, /*mout_sclk_dsd_a*/ <&clock 3100>,
+			/*mout_mfc_pll_div2*/ <&clock 3242>, /*mout_sclk_dsd_user*/ <&clock 3134>, /*sclk_dsd_disp*/ <&clock 83>,
+
+			/*dout_sclk_decon_tv_eclk*/ <&clock 4200>, /*dout_sclk_decon_tv_eclk_disp*/ <&clock 4143>, /*dout_sclk_decon_vclk*/ <&clock 4203>, /*dout_sclk_decon_vclk_disp*/ <&clock 4204>,
+			/*dout_sclk_dsim1*/ <&clock 4205>, /*dout_sclk_dsim1_disp*/ <&clock 4206>,
+			/*mout_aclk_disp_333_a*/ <&clock 3086>, /*mout_aclk_disp_333_b*/ <&clock 3087>, /*mout_aclk_disp_333_user*/ <&clock 3125>, /*mout_bus_pll_div2*/ <&clock 3243>,
+			/*mout_disp_pll*/ <&clock 3124>, /*mout_mfc_pll_div2*/ <&clock 3242>, /*mout_sclk_decon_tv_eclk*/ <&clock 3267>, /*mout_sclk_decon_tv_eclk_a*/ <&clock 3260>,
+			/*mout_sclk_decon_tv_eclk_b*/ <&clock 3261>, /*mout_sclk_decon_tv_eclk_c*/ <&clock 3262>, /*mout_sclk_decon_tv_eclk_user*/ <&clock 3266>,
+			/*mout_sclk_decon_vclk_a*/ <&clock 3093>, /*mout_sclk_decon_vclk_b*/ <&clock 3094>, /*mout_sclk_decon_vclk_c*/ <&clock 3095>,
+			/*mout_sclk_decon_vclk_user*/ <&clock 3132>, /*mout_sclk_dsd_a*/ <&clock 3100>, /*mout_sclk_dsd_user*/ <&clock 3134>, /*mout_sclk_dsim1_a_disp*/ <&clock 3293>, /*mout_sclk_dsim1_b_disp*/ <&clock 3294>,
+			/*mout_sclk_dsim1_a*/ <&clock 3295>, /*mout_sclk_dsim1_b*/ <&clock 3296>, /*mout_sclk_dsim1_c*/ <&clock 3297>, /*mout_sclk_dsim1_user*/ <&clock 3289>,
+			/*oscclk*/ <&clock 5000>, /*sclk_decon_tv_eclk_disp*/ <&clock 84>, /*sclk_dsim1_disp*/ <&clock 5077>,
+			/*mout_phyclk_mipidphy1_rxclkesc0_user*/ <&clock 3298>, /*phyclk_mipidphy1_rxclkesc0*/ <&clock 5078>, /*phyclk_mipidphy1_rxclkesc0_phy*/ <&clock 5027>,
+			/*mout_phyclk_mipidphy1_bitclkdiv8_user*/ <&clock 3299>, /*phyclk_mipidphy1_bitclkdiv8*/ <&clock 5079>, /*phyclk_mipidphy1_bitclkdiv8_phy*/ <&clock 5028>,
+			/*disp_pll*/ <&clock 7>, /*mout_sclk_decon_tv_vclk_c_disp*/ <&clock 3292>, /*mout_sclk_decon_tv_vclk_b_disp*/ <&clock 3291>, /*mout_sclk_decon_tv_vclk_a_disp*/ <&clock 3290>;
+
+		decon1: decon_ctrl1 {
+			samsung,vidcon0 = <0x00>;
+			samsung,vidcon1 = <0x80>;
+			samsung,default_win = <1>;
+
+			fb_driver_data {
+				fb_variant {
+					nr_windows = <5>;
+					vidtcon = <0x2020>;
+					wincon = <0x20>;
+					winmap = <0x270>;
+					keycon = <0x230>;
+					osd = <0xB0>;
+					osd_stride = <16>;
+					buf_start = <0x150>;
+					buf_size  = <0x200>;
+					buf_end   = <0x1A0>;
+					palette_0 = <0x2400>;
+					palette_1 = <0x2800>;
+					palette_2 = <0x2c00>;
+					palette_3 = <0x3000>;
+					palette_4 = <0x3400>;
+					has_shadowcon = <1>;
+					has_blendcon  = <1>;
+					has_alphacon  = <1>;
+					has_fixvclk   = <1>;
+				};
+			};
+		};
+	};
+};
+/* pinctrl labels present in arm32 but absent from the arm64 tree.
+ * Applied as &label overrides so the arm64 top-level nodes are kept. */
+
+&pinctrl_0 {
+			nfc_n5_en: nfc-n5-en {
+				samsung,pins = "gpf1-4";
+				samsung,pin-function = <1>;
+				samsung,pin-pud = <3>;
+				samsung,pin-val = <1>;
+			};
+			pcie_clkreq: pcie_clkreq {
+				samsung,pins = "gpf4-2";
+				samsung,pin-function = <0>;
+				samsung,pin-pud = <0>;
+			};
+			pcie_wake: pcie_wake {
+				samsung,pins = "gpf1-0";
+				samsung,pin-function = <0>;
+				samsung,pin-pud = <0>;
+			};
+			wlan_apstatus: wlan_apstatus {
+				samsung,pins = "gpa0-2";
+				samsung,pin-function = <0>;
+				samsung,pin-pud = <1>;
+			};
+			wlan_devicewake: wlan_devicewake {
+				samsung,pins = "gpf3-2";
+				samsung,pin-function = <0>;
+				samsung,pin-pud = <0>;
+			};
+			wlan_host_wake: wlan_host_wake {
+				samsung,pins = "gpf3-1";
+				samsung,pin-function = <0xf>;
+				samsung,pin-pud = <1>;
+				samsung,pin-con-pdn= <3>;
+				samsung,pin-pud-pdn= <1>;
+			};
+};
+
+&pinctrl_3 {
+			cfg_wlanen: cfg-wlanen {
+				samsung,pins = "gpj2-0";
+				samsung,pin-function = <1>;
+				samsung,pin-drv = <3>;
+				samsung,pin-con-pdn = <3>;
+			};
+};
+
+&pinctrl_4 {
+			spi2_cs_func: spi2-cs-func {
+				samsung,pins = "gpd5-1";
+				samsung,pin-function = <2>;
+				samsung,pin-pud = <3>;
+				samsung,pin-drv = <0>;
+			};
+};
+
+&pinctrl_5 {
+			sd2_clk_output: sd2-clk-output {
+				samsung,pins = "gpr4-0";
+				samsung,pin-function = <1>;
+				samsung,pin-pud = <0>;
+				samsung,pin-drv = <2>;
+			};
+			sd2_cmd_output: sd2-cmd-output {
+				samsung,pins = "gpr4-1";
+				samsung,pin-function = <1>;
+				samsung,pin-pud = <0>;
+				samsung,pin-drv = <2>;
+			};
+};
+
+&pinctrl_8 {
+			spi0_mosi_sck_ssn: spi0-mosi-sck-ssn {
+				samsung,pins = "gpd6-1", "gpd8-0", "gpd8-1";
+				samsung,pin-function = <2>;
+				samsung,pin-pud = <3>;
+				samsung,pin-drv = <3>;
+			};
+			spi0_miso: spi0-miso {
+				samsung,pins = "gpd6-0";
+				samsung,pin-function = <2>;
+				samsung,pin-pud = <1>;
+				samsung,pin-drv = <3>;
+			};
+			disp1_teson: disp1_teson {
+				samsung,pins = "gpg0-0";
+				samsung,pin-function = <2>;
+			};
+			disp1_tesoff: disp1_tesoff {
+				samsung,pins = "gpg0-0";
+				samsung,pin-function = <0>;
+			};
+};

@@ -1,0 +1,202 @@
+diff -ruN a/drivers/video/exynos/decon_display/decon_clock.c b/drivers/video/exynos/decon_display/decon_clock.c
+--- a/drivers/video/exynos/decon_display/decon_clock.c	2026-12-12 20:01:04.667429337 +0000
++++ b/drivers/video/exynos/decon_display/decon_clock.c	2026-12-12 20:02:19.819996887 +0000
+@@ -105,12 +105,13 @@
+ 
+ unsigned int get_pa(void __iomem *va)
+ {
+-	unsigned int i, reg;
++	unsigned int i;
++	uintptr_t reg;
+ 
+-	reg = (unsigned int)va;
++	reg = (uintptr_t)va;
+ 
+ 	for (i = 0; i < ARRAY_SIZE(cmu_list); i++) {
+-		if ((reg & 0xfffff000) == (unsigned int)cmu_list[i].va)
++		if ((reg & 0xfffff000) == (uintptr_t)cmu_list[i].va)
+ 			break;
+ 	}
+ 
+diff -ruN a/drivers/video/exynos/decon_display/decon_fb.c b/drivers/video/exynos/decon_display/decon_fb.c
+--- a/drivers/video/exynos/decon_display/decon_fb.c	2026-12-12 20:01:05.530675185 +0000
++++ b/drivers/video/exynos/decon_display/decon_fb.c	2026-12-12 20:02:19.824824685 +0000
+@@ -3435,8 +3435,8 @@
+ 	if (!fbi->screen_base)
+ 		return -ENOMEM;
+ 
+-	dev_dbg(sfb->dev, "mapped %x to %p\n",
+-		(unsigned int)map_dma, fbi->screen_base);
++	dev_dbg(sfb->dev, "mapped %lx to %p\n",
++		(unsigned long)map_dma, fbi->screen_base);
+ 
+ 	memset(fbi->screen_base, 0x0, size);
+ #endif
+diff -ruN a/drivers/video/exynos/decon_display/decon_mipi_dsi.c b/drivers/video/exynos/decon_display/decon_mipi_dsi.c
+--- a/drivers/video/exynos/decon_display/decon_mipi_dsi.c	2026-12-12 20:01:06.092896447 +0000
++++ b/drivers/video/exynos/decon_display/decon_mipi_dsi.c	2026-12-12 20:02:19.815309552 +0000
+@@ -87,7 +87,7 @@
+ 	return 0;
+ }
+ 
+-static void s5p_mipi_dsi_long_data_wr(struct mipi_dsim_device *dsim, unsigned int data0, unsigned int data1)
++static void s5p_mipi_dsi_long_data_wr(struct mipi_dsim_device *dsim, unsigned long data0, unsigned int data1)
+ {
+ 	unsigned int data_cnt = 0, payload = 0;
+ 
+@@ -138,7 +138,7 @@
+ }
+ 
+ int s5p_mipi_dsi_wr_data(struct mipi_dsim_device *dsim, unsigned int data_id,
+-	unsigned int data0, unsigned int data1)
++	unsigned long data0, unsigned int data1)
+ {
+ 	int ret = 0, i;
+ 	unsigned long wr_timeout = MIPI_WR_TIMEOUT;
+@@ -508,7 +508,7 @@
+ 		data[4] = right & 0xff;
+ 		retry = 2;
+ 		while (s5p_mipi_dsi_wr_data(dsim, MIPI_DSI_DCS_LONG_WRITE,
+-					(unsigned int)data, ARRAY_SIZE(data)) != 0) {
++					(unsigned long)data, ARRAY_SIZE(data)) != 0) {
+ 			pr_info("%s:fail to write window update size a.\n", __func__);
+ 			if (--retry <= 0) {
+ 				pr_err("%s: size-a:failed: exceed retry count\n", __func__);
+@@ -526,7 +526,7 @@
+ 		data[4] = bottom & 0xff;
+ 		retry = 2;
+ 		while (s5p_mipi_dsi_wr_data(dsim, MIPI_DSI_DCS_LONG_WRITE,
+-					(unsigned int)data, ARRAY_SIZE(data)) != 0) {
++					(unsigned long)data, ARRAY_SIZE(data)) != 0) {
+ 			pr_info("%s:fail to write window update size b.\n", __func__);
+ 			if (--retry <= 0) {
+ 				pr_err("%s: size-b:failed: exceed retry count\n", __func__);
+@@ -561,7 +561,7 @@
+ 	const u8 key_off[] = {0xF0, 0xA5, 0xA5};
+ 
+ 	while (s5p_mipi_dsi_wr_data(dsim, MIPI_DSI_DCS_LONG_WRITE,
+-				(unsigned int)key_on, ARRAY_SIZE(key_on)) != 0) {
++				(unsigned long)key_on, ARRAY_SIZE(key_on)) != 0) {
+ 		pr_info("%s:fail to write write key on F0\n", __func__);
+ 		if (--retry <= 0) {
+ 			pr_err("%s: size-b:failed: exceed retry count\n", __func__);
+@@ -571,7 +571,7 @@
+ 
+ 	if (enable == 1) {
+ 		while (s5p_mipi_dsi_wr_data(dsim, MIPI_DSI_DCS_LONG_WRITE,
+-					(unsigned int)dsu_on, ARRAY_SIZE(dsu_on)) != 0) {
++					(unsigned long)dsu_on, ARRAY_SIZE(dsu_on)) != 0) {
+ 			pr_info("%s:fail to write window update size b.\n", __func__);
+ 			if (--retry <= 0) {
+ 				pr_err("%s: size-b:failed: exceed retry count\n", __func__);
+@@ -580,7 +580,7 @@
+ 		}
+ 	} else {
+ 		while (s5p_mipi_dsi_wr_data(dsim, MIPI_DSI_DCS_LONG_WRITE,
+-					(unsigned int)dsu_off, ARRAY_SIZE(dsu_off)) != 0) {
++					(unsigned long)dsu_off, ARRAY_SIZE(dsu_off)) != 0) {
+ 			pr_info("%s:fail to write window update size b.\n", __func__);
+ 			if (--retry <= 0) {
+ 				pr_err("%s: size-b:failed: exceed retry count\n", __func__);
+@@ -589,7 +589,7 @@
+ 		}
+ 	}
+ 	while (s5p_mipi_dsi_wr_data(dsim, MIPI_DSI_DCS_LONG_WRITE,
+-				(unsigned int)key_off, ARRAY_SIZE(key_off)) != 0) {
++				(unsigned long)key_off, ARRAY_SIZE(key_off)) != 0) {
+ 		pr_info("%s:fail to write key off F0.\n", __func__);
+ 		if (--retry <= 0) {
+ 			pr_err("%s: size-b:failed: exceed retry count\n", __func__);
+diff -ruN a/drivers/video/exynos/decon_display/decon_mipi_dsi.h b/drivers/video/exynos/decon_display/decon_mipi_dsi.h
+--- a/drivers/video/exynos/decon_display/decon_mipi_dsi.h	2026-12-12 20:01:06.232612901 +0000
++++ b/drivers/video/exynos/decon_display/decon_mipi_dsi.h	2026-12-12 20:02:19.808483280 +0000
+@@ -416,7 +416,7 @@
+ #define DSIM_RX_FIFO_READ_DONE	(0x30800002)
+ #define DSIM_MAX_RX_FIFO	(64)
+ int s5p_mipi_dsi_wr_data(struct mipi_dsim_device *dsim, unsigned int
+-	data_id, unsigned int data0, unsigned int data1);
++	data_id, unsigned long data0, unsigned int data1);
+ int s5p_mipi_dsi_rd_data(struct mipi_dsim_device *dsim, u32 data_id,
+ 	u32 addr, u32 count, u8 *buf, u8 rxfifo_done);
+ #ifdef CONFIG_DECON_MIPI_DSI_PKTGO
+diff -ruN a/drivers/video/exynos/decon_display_ext/decon_fb.c b/drivers/video/exynos/decon_display_ext/decon_fb.c
+--- a/drivers/video/exynos/decon_display_ext/decon_fb.c	2026-12-12 20:01:09.533053634 +0000
++++ b/drivers/video/exynos/decon_display_ext/decon_fb.c	2026-12-12 20:02:19.827298119 +0000
+@@ -2673,8 +2673,8 @@
+ 	if (!fbi->screen_base)
+ 		return -ENOMEM;
+ 
+-	dev_dbg(sfb->dev, "mapped %x to %p\n",
+-		(unsigned int)map_dma, fbi->screen_base);
++	dev_dbg(sfb->dev, "mapped %lx to %p\n",
++		(unsigned long)map_dma, fbi->screen_base);
+ 
+ 	memset(fbi->screen_base, 0x0, size);
+ #endif
+diff -ruN a/drivers/video/exynos/decon_display_ext/decon_mipi_dsi.c b/drivers/video/exynos/decon_display_ext/decon_mipi_dsi.c
+--- a/drivers/video/exynos/decon_display_ext/decon_mipi_dsi.c	2026-12-12 20:01:10.109765102 +0000
++++ b/drivers/video/exynos/decon_display_ext/decon_mipi_dsi.c	2026-12-12 20:02:19.817409725 +0000
+@@ -112,7 +112,7 @@
+ 	return 0;
+ }
+ 
+-static void s5p_mipi_dsi_long_data_wr_ext(struct mipi_dsim_device *dsim, unsigned int data0, unsigned int data1)
++static void s5p_mipi_dsi_long_data_wr_ext(struct mipi_dsim_device *dsim, unsigned long data0, unsigned int data1)
+ {
+ 	unsigned int data_cnt = 0, payload = 0;
+ 
+@@ -163,7 +163,7 @@
+ }
+ 
+ int s5p_mipi_dsi_wr_data_ext(struct mipi_dsim_device *dsim, unsigned int data_id,
+-	unsigned int data0, unsigned int data1)
++	unsigned long data0, unsigned int data1)
+ {
+ 	int ret = 0;
+ #ifdef CONFIG_FB_HIBERNATION_DISPLAY2
+@@ -516,7 +516,7 @@
+ 		data[4] = right & 0xff;
+ 		retry = 2;
+         while (s5p_mipi_dsi_wr_data_ext(dsim, MIPI_DSI_DCS_LONG_WRITE,
+-					(unsigned int)data, ARRAY_SIZE(data)) != 0) {
++					(unsigned long)data, ARRAY_SIZE(data)) != 0) {
+ 			pr_info("%s:fail to write window update size a.\n", __func__);
+ 			if (--retry <= 0) {
+ 				pr_err("%s: size-a:failed: exceed retry count\n", __func__);
+@@ -534,7 +534,7 @@
+ 		data[4] = bottom & 0xff;
+ 		retry = 2;
+         while (s5p_mipi_dsi_wr_data_ext(dsim, MIPI_DSI_DCS_LONG_WRITE,
+-					(unsigned int)data, ARRAY_SIZE(data)) != 0) {
++					(unsigned long)data, ARRAY_SIZE(data)) != 0) {
+ 			pr_info("%s:fail to write window update size b.\n", __func__);
+ 			if (--retry <= 0) {
+ 				pr_err("%s: size-b:failed: exceed retry count\n", __func__);
+diff -ruN a/drivers/video/exynos/decon_display_ext/decon_mipi_dsi.h b/drivers/video/exynos/decon_display_ext/decon_mipi_dsi.h
+--- a/drivers/video/exynos/decon_display_ext/decon_mipi_dsi.h	2026-12-12 20:01:10.238345109 +0000
++++ b/drivers/video/exynos/decon_display_ext/decon_mipi_dsi.h	2026-12-12 20:02:19.812925646 +0000
+@@ -407,7 +407,7 @@
+ #define DSIM_RX_FIFO_READ_DONE	(0x30800002)
+ #define DSIM_MAX_RX_FIFO	(64)
+ int s5p_mipi_dsi_wr_data_ext(struct mipi_dsim_device *dsim, unsigned int
+-	data_id, unsigned int data0, unsigned int data1);
++	data_id, unsigned long data0, unsigned int data1);
+ int s5p_mipi_dsi_rd_data_ext(struct mipi_dsim_device *dsim, u32 data_id,
+ 	u32 addr, u32 count, u8 *buf, u8 rxfifo_done);
+ #ifdef CONFIG_DECON_MIPI_DSI_PKTGO
+diff -ruN a/drivers/video/exynos/decon_display_ext/decon_pm_exynos5430.c b/drivers/video/exynos/decon_display_ext/decon_pm_exynos5430.c
+--- a/drivers/video/exynos/decon_display_ext/decon_pm_exynos5430.c	2026-12-12 20:01:10.777995573 +0000
++++ b/drivers/video/exynos/decon_display_ext/decon_pm_exynos5430.c	2026-12-12 20:02:19.822228289 +0000
+@@ -176,9 +176,10 @@
+ 
+ static unsigned int find_cmu_ext(void __iomem *va)
+ {
+-	unsigned int i, reg;
++	unsigned int i;
++	uintptr_t reg;
+ 
+-	reg = (unsigned int)va;
++	reg = (uintptr_t)va;
+ 
+ 	for (i = 0; i < ARRAY_SIZE(disp_cmu_list_ext); i++) {
+ 		if ((reg & 0xfffff000) == (unsigned int)disp_cmu_list_ext[i].va)
