@@ -22,6 +22,13 @@
  * an single MOVS instruction (ie, only 8 bits of set data)
  */
 #ifdef CONFIG_ARM64
+/* arm64: VMALLOC_START is NOT reachable from here (asm/pgtable.h pulls
+ * proc-fns.h -> mach/map.h -> this file, so its guard is already set and
+ * VMALLOC_START is still undefined at this point -- a true circular
+ * include). Nothing in the 5433 arm64 build must depend on this; the
+ * CAL-SYS consumers are excluded via CONFIG_CAL_SYS_PWRDOWN=n. Do not
+ * "fix" this by inventing a base: a wrong S3C_ADDR is a silent,
+ * compiles-clean, wrong-address-at-runtime bug. */
 #define S3C_ADDR_BASE	(VMALLOC_START + 0xF6000000)
 #else
 #define S3C_ADDR_BASE	0xF6000000
