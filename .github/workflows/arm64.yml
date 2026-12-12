@@ -8,21 +8,16 @@ on:
       - 'arm64/**'
       - '.github/workflows/arm64.yml'
 
-env:
-  ARCH: arm64
-  CROSS_COMPILE: aarch64-linux-android-
-
 jobs:
   dts:
     name: device tree
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
+        with: { submodules: recursive }
       - name: install dtc
         run: sudo apt-get update -qq && sudo apt-get install -y -qq device-tree-compiler
-      - name: preprocess and compile DTS
+      - name: compile DTS
         run: |
           set -e
           cd arch/arm64/boot/dts/gts210
@@ -36,42 +31,63 @@ jobs:
           path: arch/arm64/boot/dts/gts210/gts210.dtb
 
   platform:
-    name: platform selectable
+    name: platform + real objects
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
+        with: { submodules: recursive }
       - name: install deps
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq make bc bison flex libssl-dev libelf-dev
-      - name: are the exynos platform files in place?
+          sudo apt-get install -y -qq make bc bison flex libssl-dev libelf-dev git
+      - name: fetch aarch64 toolchain
         run: |
-          echo "--- mach-exynos ---"
-          ls arch/arm64/mach-exynos/ | head -20
-          echo "count: $(ls arch/arm64/mach-exynos/ | wc -l)"
-          echo "--- plat-samsung ---"
-          ls arch/arm64/plat-samsung/
-      - name: does Kconfig expose SOC_EXYNOS5433?
+          git clone --depth=1 -b cm-14.1 \
+            https://github.com/CyanogenMod/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9.git tc
+          echo "$PWD/tc/bin" >> $GITHUB_PATH
+          ls tc/bin | grep -E 'gcc$' | head
+      - name: verify the toolchain actually runs
+        run: |
+          aarch64-linux-android-gcc --version | head -1
+          aarch64-linux-android-gcc -dumpmachine
+
+      - name: base defconfig
         run: |
           set -e
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- O=out defconfig
-          echo "--- selectable symbols ---"
-          grep -E "SOC_EXYNOS5433|MACH_UNIVERSAL5433|SOC_EXYNOS7420|ARCH_EXYNOS5" \
-               out/.config || echo "(none set by default, checking Kconfig)"
-      - name: exercise the 5433 machine
+
+      - name: where do the 5433 symbols live
+        run: |
+          echo "=== ARCH_EXYNOS5 / SOC_EXYNOS5433 defined in mach-exynos/Kconfig ==="
+          grep -n "^config ARCH_EXYNOS5" -A8 arch/arm64/mach-exynos/Kconfig
+          grep -n "^config SOC_EXYNOS5433" -A10 arch/arm64/mach-exynos/Kconfig
+          echo
+          echo "=== is ARCH_EXYNOS (the parent) selectable at arm64? ==="
+          grep -n "^config ARCH_EXYNOS$" -A12 arch/arm64/Kconfig
+
+      - name: enable 5433 and confirm it STICKS
         run: |
           set -e
           scripts/config --file out/.config \
-            -e ARCH_EXYNOS5 -e SOC_EXYNOS5433 -e MACH_UNIVERSAL5433 \
-            -e ARM64 -e PCI -e PM -e PM_GENERIC_DOMAINS -e S5P_PM
+            -e ARCH_EXYNOS -e ARCH_EXYNOS5 -e SOC_EXYNOS5433 -e MACH_UNIVERSAL5433 \
+            -e ARM64 -e USE_OF -e CLKSRC_OF -e PINCTRL -e PINCTRL_EXYNOS -e ARM_AMBA \
+            -e PM -e PM_GENERIC_DOMAINS -e S5P_PM -e COMMON_CLK
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- O=out olddefconfig
-          echo "--- resulting 5433 config ---"
-          grep -E "SOC_EXYNOS5433|MACH_UNIVERSAL5433|ARCH_EXYNOS5" out/.config
-      - name: build mach-exynos objects
+          echo "=== resulting symbols (grep -E) ==="
+          for s in ARCH_EXYNOS ARCH_EXYNOS5 SOC_EXYNOS5433 MACH_UNIVERSAL5433; do
+            printf '%-24s ' "$s"
+            grep -E "^(CONFIG_)?$s=|^# (CONFIG_)?$s is not set" out/.config || echo "(absent)"
+          done
+          echo "=== hard gate ==="
+          grep -q "^CONFIG_SOC_EXYNOS5433=y" out/.config || { echo "SOC_EXYNOS5433 DID NOT STICK"; exit 1; }
+          grep -q "^CONFIG_MACH_UNIVERSAL5433=y" out/.config || { echo "MACH_UNIVERSAL5433 DID NOT STICK"; exit 1; }
+          echo "both symbols set"
+
+      - name: compile mach-exynos for real
         run: |
-          set +e
+          set -e
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- O=out \
-               arch/arm64/mach-exynos/ 2>&1 | tail -n 120
-          echo "=== exit: $? ==="
+               drivers/clk/samsung/ arch/arm64/mach-exynos/ 2>&1 | tail -n 80
+          echo "=== objects produced ==="
+          find out/arch/arm64/mach-exynos out/drivers/clk/samsung -name '*.o' 2>/dev/null | head -30
+          ls out/arch/arm64/mach-exynos/*.o 2>/dev/null | wc -l
