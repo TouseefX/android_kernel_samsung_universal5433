@@ -15,14 +15,12 @@
 
 #include <plat/cpu.h>
 #include <mach/map.h>
-#if defined(CONFIG_SOC_EXYNOS7410)
-#include <mach/regs-clock-exynos7410.h>
+#if defined(CONFIG_SOC_EXYNOS5422)
+#include <mach/regs-clock-exynos5422.h>
+#elif defined(CONFIG_SOC_EXYNOS5430)
+#include <mach/regs-clock-exynos5430.h>
 #elif defined(CONFIG_SOC_EXYNOS5433)
 #include <mach/regs-clock-exynos5433.h>
-#elif defined(CONFIG_SOC_EXYNOS7420)
-#include <mach/regs-clock-exynos7420.h>
-#elif defined(CONFIG_SOC_EXYNOS7580)
-#include <mach/regs-clock-exynos7580.h>
 #endif
 
 #define EXYNOS_CLKREG(x)			(S5P_VA_CMU + (x))
@@ -276,6 +274,10 @@
 #define EXYNOS5_CLKDIV_STATCPU0			EXYNOS_CLKREG(0x00600)
 #define EXYNOS5_CLKDIV_STATCPU1			EXYNOS_CLKREG(0x00604)
 
+#define EXYNOS54XX_ARM_EMA_CTRL                 EXYNOS_CLKREG(0x01008)
+#define EXYNOS54XX_ARM_EMA_BASE_VOLT            (950000)
+#define EXYNOS54XX_ARM_WAS_ENABLE               (1 << 12)
+
 #define EXYNOS5_PWR_CTRL1			EXYNOS_CLKREG(0x01020)
 #define EXYNOS5_PWR_CTRL2			EXYNOS_CLKREG(0x01024)
 
@@ -393,6 +395,7 @@
 /* Compatibility defines and inclusion */
 
 #include <mach/regs-pmu.h>
+#include <mach/regs-audss.h>
 
 #define S5P_EPLL_CON				EXYNOS4_EPLL_CON0
 

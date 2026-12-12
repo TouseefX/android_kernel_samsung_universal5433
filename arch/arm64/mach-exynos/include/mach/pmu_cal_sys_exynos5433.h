@@ -13,15 +13,13 @@
 #define __PMU_CAL_SYS_EXYNOS5433_H__
 
 #ifdef CONFIG_CAL_SYS_PWRDOWN
-/* for OS */
-#define PMU_BASE_ADDR			S5P_VA_PMU
-#define PMU_LPI_ATLAS_BASE_ADDR		EXYNOS5433_VA_PMU_LPI_EAGLE
+#include <mach/pmu.h>
+#include <mach/map.h>
+#define PMU_BASE_ADDR	S5P_VA_PMU
 #else
-/* for firmware */
+/* firmware only */
 #include "Types.h"
-#define __iomem
-#define PMU_BASE_ADDR			0x105C0000
-#define PMU_LPI_ATLAS_BASE_ADDR		0x11820000
+#define PMU_BASE_ADDR	0x105C0000
 enum sys_powerdown {
 	SYS_AFTR,
 	SYS_STOP,
@@ -33,16 +31,7 @@ enum sys_powerdown {
 	SYS_SLEEP,
 	NUM_SYS_POWERDOWN,
 };
-
-/* CAL 1.0 API */
-void pmu_cal_sys_init(void);
-void pmu_cal_sys_prepare(enum sys_powerdown mode);
-void pmu_cal_sys_post(enum sys_powerdown mode);
-void pmu_cal_sys_earlywake(enum sys_powerdown mode);
 #endif
-
-/* LPI */
-#define LPI_MASK_ATLAS_ASYNCBRIDGE			(PMU_LPI_ATLAS_BASE_ADDR + 0x0020)
 
 #define OM_STAT						(PMU_BASE_ADDR + 0x0000)
 #define RTC_CLKO_SEL					(PMU_BASE_ADDR + 0x001C)
@@ -1634,5 +1623,11 @@ void pmu_cal_sys_earlywake(enum sys_powerdown mode);
 #define DEK13						(PMU_BASE_ADDR + 0x7034)
 #define DEK14						(PMU_BASE_ADDR + 0x7038)
 #define DEK15						(PMU_BASE_ADDR + 0x703c)
+
+void set_pmu_sys_pwr_reg_conf(enum sys_powerdown mode);
+void set_pmu_central_seq_conf(bool enabled);
+void set_pmu_central_seq_mif_conf(bool enabled);
+void set_pmu_prepare_sys_powerdown(enum sys_powerdown mode);
+void set_pmu_early_wakeup(enum sys_powerdown mode);
 
 #endif /* __PMU_CAL_SYS_EXYNOS5433_H__ */

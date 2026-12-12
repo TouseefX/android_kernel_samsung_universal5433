@@ -1,4 +1,4 @@
-/* linux/arch/arm64/mach-exynos/include/mach/asv-exynos5433_cal.c
+/* linux/arch/arm/mach-exynos/include/mach/asv-exynos5433_cal.c
 *
 * Copyright (c) 2014 Samsung Electronics Co., Ltd.
 *              http://www.samsung.com/
@@ -10,32 +10,37 @@
 * published by the Free Software Foundation.
 */
 
-#include <mach/asv-exynos_cal.h>
+#ifdef CONFIG_SOC_EXYNOS5433
+#include <mach/asv-exynos5_cal.h>
 #include <mach/asv-exynos5433.h>
+#else
+#include "asv-exynos5_cal.h"
+#include "asv-exynos5433.h"
+#endif
 
-static volatile u64 *abb_base_arr[6] = {
-	[SYSC_DVFS_BIG] = CHIPID_ABBG_BASE + 0x0780,
-	[SYSC_DVFS_LIT] = CHIPID_ABBG_BASE + 0x0784,
+static volatile u32 *abb_base_arr[6] = {
+	[SYSC_DVFS_EGL] = CHIPID_ABBG_BASE + 0x0780,
+	[SYSC_DVFS_KFC] = CHIPID_ABBG_BASE + 0x0784,
 	[SYSC_DVFS_MIF] = CHIPID_ABBG_BASE + 0x078C,
 	[SYSC_DVFS_INT] = CHIPID_ABBG_BASE + 0x0788,
 	[SYSC_DVFS_G3D] = CHIPID_ABBG_BASE + 0x0790,
 	[SYSC_DVFS_CAM] = CHIPID_ABBG_BASE + 0x0788,
 };
 
-static const u64 base_add_arr[SYSC_DVFS_NUM][5] = {
-	[SYSC_DVFS_BIG] = { (const u64) CHIPID_ASV_TBL_BASE + 0x0000, 0, 4, 8, 12},
-	[SYSC_DVFS_LIT] = { (const u64) CHIPID_ASV_TBL_BASE + 0x0000, 16, 20, 24, 28},
-	[SYSC_DVFS_G3D] = { (const u64) CHIPID_ASV_TBL_BASE + 0x0004, 0, 4, 8, 12},
-	[SYSC_DVFS_MIF] = { (const u64) CHIPID_ASV_TBL_BASE + 0x0004, 16, 20, 24, 28},
-	[SYSC_DVFS_INT] = { (const u64) CHIPID_ASV_TBL_BASE + 0x0008, 0, 4, 8, 12},
-	[SYSC_DVFS_CAM] = { (const u64) CHIPID_ASV_TBL_BASE + 0x0008, 16, 20, 24, 28},
+static const u32 base_add_arr[SYSC_DVFS_NUM][5] = {
+	[SYSC_DVFS_EGL] = { (const u32) CHIPID_ASV_TBL_BASE + 0x0000, 0, 4, 8, 12},
+	[SYSC_DVFS_KFC] = { (const u32) CHIPID_ASV_TBL_BASE + 0x0000, 16, 20, 24, 28},
+	[SYSC_DVFS_G3D] = { (const u32) CHIPID_ASV_TBL_BASE + 0x0004, 0, 4, 8, 12},
+	[SYSC_DVFS_MIF] = { (const u32) CHIPID_ASV_TBL_BASE + 0x0004, 16, 20, 24, 28},
+	[SYSC_DVFS_INT] = { (const u32) CHIPID_ASV_TBL_BASE + 0x0008, 0, 4, 8, 12},
+	[SYSC_DVFS_CAM] = { (const u32) CHIPID_ASV_TBL_BASE + 0x0008, 16, 20, 24, 28},
 
 };
 
-static volatile u32 big_ids;
+static volatile u32 egl_ids;
 static volatile bool use_dynimic_abb[SYSC_DVFS_NUM];
-static volatile u32 dynimic_ema_big1;
-static volatile u32 dynimic_ema_big2;
+static volatile u32 dynimic_ema_egl1;
+static volatile u32 dynimic_ema_egl2;
 static volatile u32 pop_type;
 static volatile u32 group_fused;
 
@@ -124,14 +129,15 @@ u32 cal_get_ids(void)
 
 void cal_init(void)
 {
-	big_ids = cal_get_ids();
-	dynimic_ema_big1 = GetBits(CHIPID_ASV_TBL_BASE + 0x000C, 24, 0x7);
-	dynimic_ema_big2 = GetBits(CHIPID_ASV_TBL_BASE + 0x000C, 28, 0x7);
+	egl_ids = cal_get_ids();
+	dynimic_ema_egl1 = GetBits(CHIPID_ASV_TBL_BASE + 0x000C, 24, 0x7);
+	dynimic_ema_egl2 = GetBits(CHIPID_ASV_TBL_BASE + 0x000C, 28, 0x7);
 	pop_type = GetBits(PKG_ID, 4, 3);
 	group_fused = GetBits(CHIPID_ASV_TBL_BASE+0x000C, 16, 0x1);
 
-	use_dynimic_abb[SYSC_DVFS_BIG] = true;
-	use_dynimic_abb[SYSC_DVFS_LIT] = true;
+	/* if (cal_get_table_ver() == 0) */
+	use_dynimic_abb[SYSC_DVFS_EGL] = true;
+	use_dynimic_abb[SYSC_DVFS_KFC] = true;
 	use_dynimic_abb[SYSC_DVFS_G3D] = true;
 	use_dynimic_abb[SYSC_DVFS_INT] = true;
 	use_dynimic_abb[SYSC_DVFS_MIF] = true;
@@ -141,43 +147,23 @@ void cal_init(void)
 	otp_tmu_print_info();
 }
 
-u32 cal_get_max_volt(u32 id)
+s32 cal_get_max_lv(u32 id)
 {
-	s32 volt = 0;
-	switch (id) {
-	case SYSC_DVFS_BIG:
-		volt = BIG_MAX_VOLT;
-		break;
-	case SYSC_DVFS_LIT:
-		volt = LIT_MAX_VOLT;
-		break;
-	case SYSC_DVFS_G3D:
-		volt = G3D_MAX_VOLT;
-		break;
-	case SYSC_DVFS_MIF:
-		volt = MIF_MAX_VOLT;
-		break;
-	case SYSC_DVFS_INT:
-		volt = INT_MAX_VOLT;
-		break;
-	case SYSC_DVFS_CAM:
-		volt = ISP_MAX_VOLT;
-		break;
-	default:
-		Assert(0);
-	}
-	return volt;
+	s32 lvl = (id == SYSC_DVFS_EGL) ? SYSC_DVFS_L5 :
+		(id == SYSC_DVFS_KFC) ? SYSC_DVFS_L5 :
+		(id == SYSC_DVFS_G3D) ? SYSC_DVFS_L1 : SYSC_DVFS_L0;
+	return lvl;
 }
 
 s32 cal_get_min_lv(u32 id)
 {
 	s32 level = 0;
 	switch (id) {
-	case SYSC_DVFS_BIG:
-		level = SYSC_DVFS_END_LVL_BIG;
+	case SYSC_DVFS_EGL:
+		level = SYSC_DVFS_END_LVL_EGL;
 		break;
-	case SYSC_DVFS_LIT:
-		level = SYSC_DVFS_END_LVL_LIT;
+	case SYSC_DVFS_KFC:
+		level = SYSC_DVFS_END_LVL_KFC;
 		break;
 	case SYSC_DVFS_G3D:
 		level = SYSC_DVFS_END_LVL_G3D;
@@ -197,18 +183,18 @@ s32 cal_get_min_lv(u32 id)
 	return level;
 }
 
-u32 cal_get_ids_hpm_group(void)
+u32 cal_get_ids_group(void)
 {
 	u32 i;
 	u32 group = 0;
 
-	if (big_ids >= ids_table_v0[MAX_ASV_GROUP-1])
+	if (egl_ids >= ids_table_v0[MAX_ASV_GROUP-1])
 		group = MAX_ASV_GROUP - 1;
-	else if (big_ids <= ids_table_v0[0])
+	else if (egl_ids <= ids_table_v0[0])
 		group = 0;
 	else {
 		for (i = MAX_ASV_GROUP; i > 0; i--) {
-			if (big_ids > ids_table_v0[i-1]) {
+			if (egl_ids > ids_table_v0[i-1]) {
 				group = i;
 				break;
 			}
@@ -234,11 +220,11 @@ u32 cal_get_match_subgrp(u32 id, s32 level)
 	u32 subgrp = 0;	/*  version 0 */
 
 	switch (id) {
-	case SYSC_DVFS_BIG:
+	case SYSC_DVFS_EGL:
 		subgrp = (level <= SYSC_DVFS_L8) ? 0 :
 			(level <= SYSC_DVFS_L13) ? 1 : 2;
 		break;
-	case SYSC_DVFS_LIT:
+	case SYSC_DVFS_KFC:
 		subgrp = (level <= SYSC_DVFS_L8) ? 0 :
 			(level <= SYSC_DVFS_L13) ? 1 : 2;
 		break;
@@ -273,7 +259,7 @@ u32 cal_get_lock_volt(u32 id)
 
 	if (lockvalue == 0)
 		volt = 0;
-	else if (id == SYSC_DVFS_BIG)
+	else if (id == SYSC_DVFS_EGL)
 		volt = 85000 + lockvalue * 25000;
 	else
 		volt = 70000 + lockvalue * 25000;
@@ -288,7 +274,7 @@ u32 cal_get_asv_grp(u32 id, s32 level)
 		subgrp = cal_get_match_subgrp(id, level);
 		asv_group = GetBits(base_add_arr[id][0], base_add_arr[id][1 + subgrp], 0xf);
 	} else {
-		asv_group = cal_get_ids_hpm_group();
+		asv_group = cal_get_ids_group();
 	}
 
 	Assert(asv_group < MAX_ASV_GROUP);
@@ -310,8 +296,8 @@ u32 cal_get_volt(u32 id, s32 level)
 	idx = level;
 
 	if (cal_get_table_ver() == 0) {
-		p_table = ((id == SYSC_DVFS_BIG) ? volt_table_big_v0[idx] :
-				(id == SYSC_DVFS_LIT) ? volt_table_lit_v0[idx] :
+		p_table = ((id == SYSC_DVFS_EGL) ? volt_table_egl_v0[idx] :
+				(id == SYSC_DVFS_KFC) ? volt_table_kfc_v0[idx] :
 				(id == SYSC_DVFS_G3D) ? volt_table_g3d_v0[idx] :
 				(id == SYSC_DVFS_MIF) ? volt_table_mif_v0[idx] :
 				(id == SYSC_DVFS_INT) ? volt_table_int_v0[idx] :
@@ -319,8 +305,8 @@ u32 cal_get_volt(u32 id, s32 level)
 				NULL);
 		Assert(p_table != NULL);
 	} else if (cal_get_table_ver() <= 4) {	/* table ver 1, 2, 3, 4 */
-		p_table = ((id == SYSC_DVFS_BIG) ? volt_table_big_v1[idx] :
-				(id == SYSC_DVFS_LIT) ? volt_table_lit_v1[idx] :
+		p_table = ((id == SYSC_DVFS_EGL) ? volt_table_egl_v1[idx] :
+				(id == SYSC_DVFS_KFC) ? volt_table_kfc_v1[idx] :
 				(id == SYSC_DVFS_G3D) ? volt_table_g3d_v1[idx] :
 				(id == SYSC_DVFS_MIF) ? volt_table_mif_v1[idx] :
 				(id == SYSC_DVFS_INT) ? volt_table_int_v1[idx] :
@@ -328,8 +314,8 @@ u32 cal_get_volt(u32 id, s32 level)
 				NULL);
 		Assert(p_table != NULL);
 	} else if (cal_get_table_ver() == 5) {	/* table ver 5 */
-		p_table = ((id == SYSC_DVFS_BIG) ? volt_table_big_v2[idx] :
-				(id == SYSC_DVFS_LIT) ? volt_table_lit_v2[idx] :
+		p_table = ((id == SYSC_DVFS_EGL) ? volt_table_egl_v2[idx] :
+				(id == SYSC_DVFS_KFC) ? volt_table_kfc_v2[idx] :
 				(id == SYSC_DVFS_G3D) ? volt_table_g3d_v2[idx] :
 				(id == SYSC_DVFS_MIF) ? volt_table_mif_v2[idx] :
 				(id == SYSC_DVFS_INT) ? volt_table_int_v2[idx] :
@@ -337,8 +323,8 @@ u32 cal_get_volt(u32 id, s32 level)
 				NULL);
 		Assert(p_table != NULL);
 	} else if (cal_get_table_ver() <= 8) {	/* table ver 6, 7, 8 */
-		p_table = ((id == SYSC_DVFS_BIG) ? volt_table_big_v3[idx] :
-				(id == SYSC_DVFS_LIT) ? volt_table_lit_v3[idx] :
+		p_table = ((id == SYSC_DVFS_EGL) ? volt_table_egl_v3[idx] :
+				(id == SYSC_DVFS_KFC) ? volt_table_kfc_v3[idx] :
 				(id == SYSC_DVFS_G3D) ? volt_table_g3d_v3[idx] :
 				(id == SYSC_DVFS_MIF) ? volt_table_mif_v3[idx] :
 				(id == SYSC_DVFS_INT) ? volt_table_int_v3[idx] :
@@ -357,6 +343,14 @@ u32 cal_get_volt(u32 id, s32 level)
 	if (lock_volt > volt)
 		volt = lock_volt;
 
+#if defined(CONFIG_EXYNOS5433_ASV_NEON_WORKAROUND)
+	// Atlas 900 / 800 / 700 Mhz + 25mv		
+	if (id == SYSC_DVFS_EGL &&
+		(SYSC_DVFS_L16 <= idx && idx <= SYSC_DVFS_L18)) {
+		volt += 25000;
+	}
+#endif
+		
 	return volt;
 }
 
@@ -372,32 +366,32 @@ u32 cal_get_freq(u32 id, s32 level)
 	idx = level;
 
 	if (cal_get_table_ver() == 0) {
-		freq = ((id == SYSC_DVFS_BIG) ? volt_table_big_v0[idx][0] :
-				(id == SYSC_DVFS_LIT) ? volt_table_lit_v0[idx][0] :
+		freq = ((id == SYSC_DVFS_EGL) ? volt_table_egl_v0[idx][0] :
+				(id == SYSC_DVFS_KFC) ? volt_table_kfc_v0[idx][0] :
 				(id == SYSC_DVFS_G3D) ? volt_table_g3d_v0[idx][0] :
 				(id == SYSC_DVFS_MIF) ? volt_table_mif_v0[idx][0] :
 				(id == SYSC_DVFS_INT) ? volt_table_int_v0[idx][0] :
 				(id == SYSC_DVFS_CAM) ? volt_table_cam_v0[idx][0] :
 				0);
 	} else if (cal_get_table_ver() <= 4) {	/* table ver 1, 2, 3, 4 */
-		freq = ((id == SYSC_DVFS_BIG) ? volt_table_big_v1[idx][0] :
-				(id == SYSC_DVFS_LIT) ? volt_table_lit_v1[idx][0] :
+		freq = ((id == SYSC_DVFS_EGL) ? volt_table_egl_v1[idx][0] :
+				(id == SYSC_DVFS_KFC) ? volt_table_kfc_v1[idx][0] :
 				(id == SYSC_DVFS_G3D) ? volt_table_g3d_v1[idx][0] :
 				(id == SYSC_DVFS_MIF) ? volt_table_mif_v1[idx][0] :
 				(id == SYSC_DVFS_INT) ? volt_table_int_v1[idx][0] :
 				(id == SYSC_DVFS_CAM) ? volt_table_cam_v1[idx][0] :
 				0);
 	} else if (cal_get_table_ver() == 5) {	/* table ver 5 */
-		freq = ((id == SYSC_DVFS_BIG) ? volt_table_big_v2[idx][0] :
-				(id == SYSC_DVFS_LIT) ? volt_table_lit_v2[idx][0] :
+		freq = ((id == SYSC_DVFS_EGL) ? volt_table_egl_v2[idx][0] :
+				(id == SYSC_DVFS_KFC) ? volt_table_kfc_v2[idx][0] :
 				(id == SYSC_DVFS_G3D) ? volt_table_g3d_v2[idx][0] :
 				(id == SYSC_DVFS_MIF) ? volt_table_mif_v2[idx][0] :
 				(id == SYSC_DVFS_INT) ? volt_table_int_v2[idx][0] :
 				(id == SYSC_DVFS_CAM) ? volt_table_cam_v2[idx][0] :
 				0);
 	} else if (cal_get_table_ver() <= 8) { /* table ver 6, 7, 8 */
-		freq = ((id == SYSC_DVFS_BIG) ? volt_table_big_v3[idx][0] :
-				(id == SYSC_DVFS_LIT) ? volt_table_lit_v3[idx][0] :
+		freq = ((id == SYSC_DVFS_EGL) ? volt_table_egl_v3[idx][0] :
+				(id == SYSC_DVFS_KFC) ? volt_table_kfc_v3[idx][0] :
 				(id == SYSC_DVFS_G3D) ? volt_table_g3d_v3[idx][0] :
 				(id == SYSC_DVFS_MIF) ? volt_table_mif_v3[idx][0] :
 				(id == SYSC_DVFS_INT) ? volt_table_int_v3[idx][0] :
@@ -426,29 +420,29 @@ u32 cal_get_abb(u32 id, s32 level)
 	idx = level;
 
 	if (cal_get_table_ver() == 0) {
-		p_table = ((id == SYSC_DVFS_BIG) ? abb_table_big_v0[idx] :
-				(id == SYSC_DVFS_LIT) ? abb_table_lit_v0[idx] :
+		p_table = ((id == SYSC_DVFS_EGL) ? abb_table_egl_v0[idx] :
+				(id == SYSC_DVFS_KFC) ? abb_table_kfc_v0[idx] :
 				(id == SYSC_DVFS_G3D) ? abb_table_g3d_v0[idx] :
 				(id == SYSC_DVFS_MIF) ? abb_table_mif_v0[idx] :
 				(id == SYSC_DVFS_INT) ? abb_table_int_v0[idx] :
 				NULL);
 	} else if (cal_get_table_ver() <= 4) {
-		p_table = ((id == SYSC_DVFS_BIG) ? abb_table_big_v1[idx] :
-				(id == SYSC_DVFS_LIT) ? abb_table_lit_v1[idx] :
+		p_table = ((id == SYSC_DVFS_EGL) ? abb_table_egl_v1[idx] :
+				(id == SYSC_DVFS_KFC) ? abb_table_kfc_v1[idx] :
 				(id == SYSC_DVFS_G3D) ? abb_table_g3d_v1[idx] :
 				(id == SYSC_DVFS_MIF) ? abb_table_mif_v1[idx] :
 				(id == SYSC_DVFS_INT) ? abb_table_int_v1[idx] :
 				NULL);
 	} else if (cal_get_table_ver() == 5) {
-		p_table = ((id == SYSC_DVFS_BIG) ? abb_table_big_v2[idx] :
-				(id == SYSC_DVFS_LIT) ? abb_table_lit_v2[idx] :
+		p_table = ((id == SYSC_DVFS_EGL) ? abb_table_egl_v2[idx] :
+				(id == SYSC_DVFS_KFC) ? abb_table_kfc_v2[idx] :
 				(id == SYSC_DVFS_G3D) ? abb_table_g3d_v2[idx] :
 				(id == SYSC_DVFS_MIF) ? abb_table_mif_v2[idx] :
 				(id == SYSC_DVFS_INT) ? abb_table_int_v2[idx] :
 				NULL);
 	} else if (cal_get_table_ver() <= 8) {
-		p_table = ((id == SYSC_DVFS_BIG) ? abb_table_big_v3[idx] :
-				(id == SYSC_DVFS_LIT) ? abb_table_lit_v3[idx] :
+		p_table = ((id == SYSC_DVFS_EGL) ? abb_table_egl_v3[idx] :
+				(id == SYSC_DVFS_KFC) ? abb_table_kfc_v3[idx] :
 				(id == SYSC_DVFS_G3D) ? abb_table_g3d_v3[idx] :
 				(id == SYSC_DVFS_MIF) ? abb_table_mif_v3[idx] :
 				(id == SYSC_DVFS_INT) ? abb_table_int_v3[idx] :
@@ -460,9 +454,9 @@ u32 cal_get_abb(u32 id, s32 level)
 		return 0;
 
 	if (is_fs_abb) {
-		if (id == SYSC_DVFS_BIG)
+		if (id == SYSC_DVFS_EGL)
 			fs_abb = GetBits(CHIPID_ASV_TBL_BASE + 0x0010, 0, 0xF);
-		else if (id == SYSC_DVFS_LIT)
+		else if (id == SYSC_DVFS_KFC)
 			fs_abb = GetBits(CHIPID_ASV_TBL_BASE + 0x0010, 4, 0xF);
 		else if (id == SYSC_DVFS_G3D)
 			fs_abb = GetBits(CHIPID_ASV_TBL_BASE + 0x0010, 8, 0xF);
@@ -502,28 +496,23 @@ void cal_set_abb(u32 id, u32 abb)
 
 bool cal_use_dynimic_ema(u32 id)
 {
-	if (id == SYSC_DVFS_BIG)
-		return dynimic_ema_big1;
+	if (id == SYSC_DVFS_EGL)
+		return dynimic_ema_egl1;
 	else
 		return false;
 }
 
 void cal_set_ema(u32 id, u32 setvolt)
 {
-	if (id == SYSC_DVFS_BIG && dynimic_ema_big1) {
-		u32 value = (setvolt <= 900000) ? dynimic_ema_big2 : dynimic_ema_big1;
+	if (id == SYSC_DVFS_EGL && dynimic_ema_egl1) {
+		u32 value = (setvolt <= 900000) ? dynimic_ema_egl2 : dynimic_ema_egl1;
 		u32 tmp;
 		if (value == 0) value = 2;
-		tmp = __raw_readl(SYSREG_BIG_BASE + 0x330);
+		tmp = __raw_readl(SYSREG_EGL_BASE + 0x330);
 		tmp &= ~(7 << 20 | 7 << 8);
 		tmp |= (value << 20 | value << 8);
-		__raw_writel(tmp, SYSREG_BIG_BASE + 0x330);
+		__raw_writel(tmp, SYSREG_EGL_BASE + 0x330);
 	}
-}
-
-u32 cal_get_hpm(void)
-{
-	return 0;
 }
 
 u32 is_max_limit_sample(void)

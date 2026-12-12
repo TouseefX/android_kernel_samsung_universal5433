@@ -1,5 +1,5 @@
 /*
- * Copyright 2014 Samsung Electronics Co., Ltd.
+ * Copyright 2012 Samsung Electronics Co., Ltd.
  *      http://www.samsung.com/
  *
  * Header file for tmu support
@@ -20,43 +20,35 @@
 #define UNUSED_THRESHOLD 0xFF
 
 #define COLD_TEMP		19
-#define COLD_TEMP_LOW_POWER_THRESHOLD	28
-#if defined(CONFIG_SOC_EXYNOS7420)
-//
-#else
 #define HOT_NORMAL_TEMP		95
 #define HOT_CRITICAL_TEMP	110
-#define MIF_TH_TEMP1		55
+#define MIF_TH_TEMP1		85
 #define MIF_TH_TEMP2		95
-#endif
 
-#if defined(CONFIG_SOC_EXYNOS5433)
+#if defined(CONFIG_SOC_EXYNOS5430_REV_1)
+#define GPU_TH_TEMP1		90
+#define GPU_TH_TEMP2		95
+#define GPU_TH_TEMP3		100
+#define GPU_TH_TEMP4		105
+#define GPU_TH_TEMP5		115
+#elif defined(CONFIG_SOC_EXYNOS5422)
+#define GPU_TH_TEMP1		80
+#define GPU_TH_TEMP2		90
+#define GPU_TH_TEMP3		95
+#define GPU_TH_TEMP4		100
+#define GPU_TH_TEMP5		110
+#elif defined(CONFIG_SOC_EXYNOS5433)
 #define GPU_TH_TEMP1		95
 #define GPU_TH_TEMP2		100
 #define GPU_TH_TEMP3		105
 #define GPU_TH_TEMP4		110
 #define GPU_TH_TEMP5		115
-#elif defined(CONFIG_SOC_EXYNOS7420)
-//
 #else
 #define GPU_TH_TEMP1		85
 #define GPU_TH_TEMP2		90
 #define GPU_TH_TEMP3		95
 #define GPU_TH_TEMP4		100
 #define GPU_TH_TEMP5		110
-#endif
-
-#if defined(CONFIG_SOC_EXYNOS7420)
-
-enum isp_noti_state_t {
-	ISP_NORMAL = 0,
-	ISP_COLD,
-	ISP_THROTTLING1,
-	ISP_THROTTLING2,
-	ISP_THROTTLING3,
-	ISP_THROTTLING4,
-	ISP_TRIPPING,
-};
 #endif
 
 enum tmu_status_t {
@@ -77,6 +69,10 @@ enum tmu_noti_state_t {
 	TMU_COLD,
 	TMU_HOT,
 	TMU_CRITICAL,
+	TMU_95,
+	TMU_109,
+	TMU_110,
+	TMU_111, // for detect thermal runaway caused by fimc
 };
 
 enum gpu_noti_state_t {
@@ -87,7 +83,6 @@ enum gpu_noti_state_t {
 	GPU_THROTTLING3,
 	GPU_THROTTLING4,
 	GPU_TRIPPING,
-	GPU_THROTTLING,
 };
 
 enum mif_thermal_state_t {
@@ -97,33 +92,9 @@ enum mif_thermal_state_t {
 	MIF_TRIPPING,
 };
 
-#if defined(CONFIG_SOC_EXYNOS5433)
-enum tmu_core_number {
-	EXYNOS_TMU_CORE_BIG0 = 0,
-	EXYNOS_TMU_CORE_BIG1,
-	EXYNOS_TMU_CORE_GPU,
-	EXYNOS_TMU_CORE_LITTLE,
-	EXYNOS_TMU_CORE_ISP,
-};
-#elif defined(CONFIG_SOC_EXYNOS7420)
-enum tmu_core_number {
-	EXYNOS_TMU_CORE_BIG	= 0,
-	EXYNOS_TMU_CORE_LITTLE,
-	EXYNOS_TMU_CORE_GPU,
-	EXYNOS_TMU_CORE_ISP,
-};
-#endif
-
 #ifdef CONFIG_EXYNOS_THERMAL
 extern int exynos_tmu_add_notifier(struct notifier_block *n);
-#if !defined(CONFIG_GPU_THERMAL) && defined(CONFIG_SOC_EXYNOS7580)
-static inline int exynos_gpu_add_notifier(struct notifier_block *n)
-{
-	return 0;
-}
-#else
 extern int exynos_gpu_add_notifier(struct notifier_block *n);
-#endif
 #else
 static inline int exynos_tmu_add_notifier(struct notifier_block *n)
 {
@@ -131,16 +102,7 @@ static inline int exynos_tmu_add_notifier(struct notifier_block *n)
 }
 #endif
 
-#if defined(CONFIG_EXYNOS_THERMAL) && defined(CONFIG_SOC_EXYNOS7420)
-extern int exynos_tmu_isp_add_notifier(struct notifier_block *n);
-#else
-static inline int exynos_tmu_isp_add_notifier(struct notifier_block *n)
-{
-	return 0;
-}
-#endif
-
-#if defined(CONFIG_EXYNOS_THERMAL) && (defined(CONFIG_SOC_EXYNOS5433) || defined(CONFIG_SOC_EXYNOS7420))
+#if defined(CONFIG_EXYNOS_THERMAL) && (defined(CONFIG_SOC_EXYNOS5430) || defined(CONFIG_SOC_EXYNOS5433))
 extern void exynos_tmu_core_control(bool on, int id);
 #else
 static inline void exynos_tmu_core_control(bool on, int id)

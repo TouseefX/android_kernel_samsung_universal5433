@@ -29,9 +29,6 @@ enum subsys_notif_type {
 	SUBSYS_POWERUP_FAILURE
 };
 
-#define SUBSYS_CODE             0xCD
-#define SUBSYS_POWERUP          _IO(SUBSYS_CODE, 1)
-
 #if defined(CONFIG_MSM_SUBSYSTEM_RESTART)
 /* Use the subsys_notif_register_notifier API to register for notifications for
  * a particular subsystem. This API will return a handle that can be used to

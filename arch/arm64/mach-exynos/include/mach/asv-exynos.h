@@ -1,9 +1,9 @@
-/* linux/arch/arm64/mach-exynos/include/mach/asv.h
+/* linux/arch/arm/mach-exynos/include/mach/asv.h
  *
- * copyright (c) 2014 samsung electronics co., ltd.
+ * copyright (c) 2012 samsung electronics co., ltd.
  *		http://www.samsung.com/
  *
- * EXYNOS - Adaptive Support Voltage Source File
+ * EXYNOS5 - Adaptive Support Voltage Source File
  *
  * this program is free software; you can redistribute it and/or modify
  * it under the terms of the gnu general public license version 2 as
@@ -46,9 +46,6 @@
 #define ABB_INIT		(0x80000080)
 #define ABB_INIT_BYPASS		(0x80000000)
 
-#define MAX_ASV_GRP_NR 		16
-#define MAX_ASV_SUB_GRP_NR	3
-
 static inline void set_abb(void __iomem *target_reg, unsigned int target_value)
 {
 	unsigned int tmp;
@@ -61,12 +58,16 @@ static inline void set_abb(void __iomem *target_reg, unsigned int target_value)
 }
 
 enum asv_type_id {
-	ID_CL1,
-	ID_CL0,
+	ID_ARM,
+	ID_KFC,
 	ID_INT,
 	ID_MIF,
 	ID_G3D,
 	ID_ISP,
+	ID_INT_MIF_L0,
+	ID_INT_MIF_L1,
+	ID_INT_MIF_L2,
+	ID_INT_MIF_L3,
 	ASV_TYPE_END,
 };
 
@@ -85,34 +86,25 @@ struct asv_ops_cal {
 	u32		(*get_vol)(u32, s32 eLvl);
 	u32		(*get_freq)(u32 id, s32 eLvl);
 	u32 		(*get_abb)(u32 id, s32 eLvl);
-	u32 		(*get_rcc)(u32 id, s32 eLvl);
 	bool		(*get_use_abb)(u32 id);
 	void		(*set_abb)(u32 id, u32 eAbb);
-	u32		(*set_rcc)(u32 id, s32 level, u32 rcc);
-	u32		(*get_group)(u32 id, s32 level);
-	u32		(*get_sub_grp_idx)(u32 id, s32 level);
+	u32		(*get_fused_grp)(u32 id, s32 level);
 };
 
 struct asv_common_ops_cal {
-	u32	(*get_max_volt)(u32 id);
+	s32	(*get_max_lv)(u32 id);
 	s32	(*get_min_lv)(u32 id);
 	void	(*init)(void);
 	u32	(*get_table_ver)(void);
 	bool	(*is_fused_sp_gr)(void);
 	u32	(*get_asv_gr)(void);
 	u32	(*get_ids)(void);
-	u32	(*get_hpm)(void);
-	void	(*set_rcc_limit_info)(void);
 };
+
 
 struct asv_freq_table {
 	unsigned int	asv_freq;
 	unsigned int	asv_value;
-};
-
-struct asv_grp_table {
-	unsigned int	asv_sub_idx;
-	unsigned int	asv_grp;
 };
 
 /* define struct for information of each ASV type */
@@ -127,10 +119,8 @@ struct asv_info {
 	unsigned int		max_volt_value;
 	struct asv_freq_table	*asv_volt;
 	struct asv_freq_table	*asv_abb;
-	struct asv_freq_table	*asv_rcc;
 	struct abb_common	*abb_info;
 	struct asv_ops_cal	*ops_cal;
-	struct asv_grp_table	*asv_sub_grp;
 };
 
 /* Struct for ABB function */
@@ -142,48 +132,34 @@ struct abb_common {
 /* Operation for ASV*/
 struct asv_ops {
 	unsigned int	(*get_asv_group)(struct asv_common *asv_comm);
-	void		(*set_asv_info)(struct asv_info *asv_inform,
-					bool show_value);
-	unsigned int	(*get_asv_sub_group)(struct asv_info *asv_inform,
-					unsigned int lv);
-	void		(*set_rcc_info)(struct asv_info *asv_inform);
+	void		(*set_asv_info)(struct asv_info *asv_inform, bool show_value);
 };
+
+#ifdef CONFIG_SOC_EXYNOS5430
+extern unsigned int exynos5430_get_mcp_option(void);
+extern unsigned int exynos5430_get_epop(void);
+extern void exynos5430_get_egl_speed_option(unsigned int *opt_flag, unsigned int *spd_sel);
+
+#define EGL_DISABLE_SPD_OPTION		(0)
+#define EGL_ENABLE_SPD_OPTION		(1)
+#define EGL_SPD_SEL_1500_MHZ		(0x0)
+#define EGL_SPD_SEL_1700_MHZ		(0x1)
+#define EGL_SPD_SEL_1900_MHZ		(0x2)
+#define EGL_SPD_SEL_2000_MHZ		(0x3)
+#define EGL_SPD_SEL_2100_MHZ		(0x7)
+#endif
 
 /* define function for common asv */
 extern void add_asv_member(struct asv_info *exynos_asv_info);
 extern struct asv_info *asv_get(enum asv_type_id exynos_asv_type_id);
-#if defined (CONFIG_EXYNOS_ASV)
 extern unsigned int get_match_volt(enum asv_type_id target_type, unsigned int target_freq);
-/* define function for initialize of SoC */
-extern int exynos_init_asv(struct asv_common *asv_info);
-extern unsigned int exynos_get_table_ver(void);
-extern void exynos_set_ema(enum asv_type_id type, unsigned int volt);
-extern unsigned int exynos_get_asv_info(int id);
-extern unsigned int get_sub_grp_match_asv_grp(enum asv_type_id target_type, unsigned int lv);
-#else
-static inline int get_match_volt(enum asv_type_id target_type, unsigned int target_freq){return 0;}
-static inline int exynos_init_asv(struct asv_common *asv_info){return 0;}
-static inline unsigned int exynos_get_table_ver(void){return 0;}
-static inline void exynos_set_ema(enum asv_type_id type, unsigned int volt){};
-static inline unsigned int exynos_get_asv_info(int id){return 0;};
-extern inline unsigned int get_sub_grp_match_asv_grp(enum asv_type_id target_type, unsigned int lv){return 0;}
-#endif
-#if defined (CONFIG_EXYNOS_ASV_DYNAMIC_ABB)
 extern unsigned int get_match_abb(enum asv_type_id target_type, unsigned int target_freq);
 extern unsigned int set_match_abb(enum asv_type_id target_type, unsigned int target_abb);
 extern bool is_set_abb_first(enum asv_type_id target_type, unsigned int old_freq, unsigned int target_freq);
-#else
-static inline unsigned int get_match_abb(enum asv_type_id target_type, unsigned int target_freq)
-{return ABB_BYPASS;}
-static inline unsigned int set_match_abb(enum asv_type_id target_type, unsigned int target_abb)
-{return 0;}
-static inline bool is_set_abb_first(enum asv_type_id target_type, unsigned int old_freq, unsigned int target_freq)
-{return false;}
-#endif
-#ifdef CONFIG_EXYNOS_ASV_SUPPORT_RCC
-extern void set_rcc_info(void);
-#else
-static inline void set_rcc_info(void){};
-#endif
 
+/* define function for initialize of SoC */
+extern int exynos5410_init_asv(struct asv_common *asv_info);
+extern int exynos5422_init_asv(struct asv_common *asv_info);
+extern int exynos5430_init_asv(struct asv_common *asv_info);
+extern int exynos5_init_asv(struct asv_common *asv_info);
 #endif /* __ASM_ARCH_NEW_ASV_H */

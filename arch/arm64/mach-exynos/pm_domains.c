@@ -18,10 +18,6 @@
 /* Sub-domain does not have power on/off features.
  * dummy power on/off function is required.
  */
-
-static LIST_HEAD(epd_list);
-static DEFINE_MUTEX(epd_list_lock);
-
 static inline int exynos_pd_power_dummy(struct exynos_pm_domain *pd,
 					int power_flags)
 {
@@ -31,24 +27,6 @@ static inline int exynos_pd_power_dummy(struct exynos_pm_domain *pd,
 	return 0;
 }
 
-struct exynos_pm_domain *exynos_pd_lookup_name(const char *domain_name)
-{
-	struct exynos_pm_domain *exypd = NULL, *epd;
-
-	if (IS_ERR_OR_NULL(domain_name))
-		return NULL;
-
-	mutex_lock(&epd_list_lock);
-	list_for_each_entry(epd, &epd_list, epd_list_node) {
-		if (!strcmp(epd->name, domain_name)) {
-			exypd = epd;
-			break;
-		}
-	}
-	mutex_unlock(&epd_list_lock);
-	return exypd;
-}
-
 static int exynos_pd_status(struct exynos_pm_domain *pd)
 {
 	if (unlikely(!pd))
@@ -56,7 +34,7 @@ static int exynos_pd_status(struct exynos_pm_domain *pd)
 	mutex_lock(&pd->access_lock);
 	if (likely(pd->base)) {
 		/* check STATUS register */
-		pd->status = (__raw_readl(pd->base+0x4) & LOCAL_PWR_CFG);
+		pd->status = (__raw_readl(pd->base+0x4) & EXYNOS_INT_LOCAL_PWR_EN);
 	}
 	mutex_unlock(&pd->access_lock);
 
@@ -71,28 +49,17 @@ static int exynos_pd_power(struct exynos_pm_domain *pd, int power_flags)
 		return -EINVAL;
 
 	mutex_lock(&pd->access_lock);
-#if defined(CONFIG_SOC_EXYNOS7420)
-	timeout = pd->pd_timeout * 100;
-#endif
-
 	if (likely(pd->base)) {
 		/* sc_feedback to OPTION register */
 		__raw_writel(pd->pd_option, pd->base+0x8);
 
-#if defined(CONFIG_SOC_EXYNOS7420)
-		if (!strcmp(pd->name, "pd-g3d"))
-			__raw_writel(0xFFFF00C0, pd->base+0x10);
-#endif
-
 		/* on/off value to CONFIGURATION register */
 		__raw_writel(power_flags, pd->base);
-#if  defined(CONFIG_SOC_EXYNOS5433) ||  defined(CONFIG_SOC_EXYNOS7580)
+
 		/* Wait max 1ms */
 		timeout = 100;
-#endif
-
 		/* check STATUS register */
-		while ((__raw_readl(pd->base+0x4) & LOCAL_PWR_CFG) != power_flags) {
+		while ((__raw_readl(pd->base+0x4) & EXYNOS_INT_LOCAL_PWR_EN) != power_flags) {
 			if (timeout == 0) {
 				pr_err("%s@%p: %08x, %08x, %08x\n",
 					pd->genpd.name,
@@ -116,8 +83,39 @@ static int exynos_pd_power(struct exynos_pm_domain *pd, int power_flags)
 				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5_CLK_SRC_TOP9", readl(EXYNOS5_CLK_SRC_TOP9));
 				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5_CLK_MUX_STAT_TOP9", readl(EXYNOS5_CLK_MUX_STAT_TOP9));
 				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5_CLK_GATE_BUS_TOP", readl(EXYNOS5_CLK_GATE_BUS_TOP));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5_CLK_SRC_MASK_TOP2", readl(EXYNOS5_CLK_SRC_MASK_TOP2));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5_CLK_SRC_MASK_TOP0", readl(EXYNOS5_CLK_SRC_MASK_TOP0));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5_CLK_SRC_MASK_DISP10", readl(EXYNOS5_CLK_SRC_MASK_DISP10));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5_CLK_GATE_BUS_NOC", readl(EXYNOS5_CLK_GATE_BUS_NOC));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5_CLK_GATE_BUS_DISP1", readl(EXYNOS5_CLK_GATE_BUS_DISP1));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5_CLK_GATE_IP_DISP1", readl(EXYNOS5_CLK_GATE_IP_DISP1));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5_CLK_GATE_TOP_SCLK_DISP1", readl(EXYNOS5_CLK_GATE_TOP_SCLK_DISP1));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5_CLK_SRC_MASK_TOP1", readl(EXYNOS5_CLK_SRC_MASK_TOP1));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5_CLK_GATE_BUS_GSCL1", readl(EXYNOS5_CLK_GATE_BUS_GSCL1));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5_CLK_GATE_IP_GSCL0", readl(EXYNOS5_CLK_GATE_IP_GSCL0));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5422_DISP1_OPTION", readl(EXYNOS5422_DISP1_OPTION));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5422_CMU_CLKSTOP_DISP1_SYS_PWR_REG", readl(EXYNOS5422_CMU_CLKSTOP_DISP1_SYS_PWR_REG));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5422_CMU_SYSCLK_DISP1_SYS_PWR_REG", readl(EXYNOS5422_CMU_SYSCLK_DISP1_SYS_PWR_REG));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5422_CMU_RESET_DISP1_SYS_PWR_REG", readl(EXYNOS5422_CMU_RESET_DISP1_SYS_PWR_REG));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5422_DISP1_CONFIGURATION", readl(EXYNOS5422_DISP1_CONFIGURATION));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5422_DISP1_STATUS", readl(EXYNOS5422_DISP1_STATUS));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5_CLK_SRC_DISP10", readl(EXYNOS5_CLK_SRC_DISP10));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5_CLK_SRC_TOP0", readl(EXYNOS5_CLK_SRC_TOP0));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5_CLK_SRC_TOP10", readl(EXYNOS5_CLK_SRC_TOP10));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5_CLK_SRC_TOP3", readl(EXYNOS5_CLK_SRC_TOP3));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5_CLK_SRC_TOP2", readl(EXYNOS5_CLK_SRC_TOP2));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5_CLK_SRC_TOP12", readl(EXYNOS5_CLK_SRC_TOP12));
+				pr_info("$$$$$$$$$ %s : %08X\n","EXYNOS5_CLK_SRC_TOP5", readl(EXYNOS5_CLK_SRC_TOP5));
 #endif
-				return -EBUSY;
+				if (power_flags)
+					pd->on_err_count++;
+				else
+					pd->off_err_count++;
+
+				if ((pd->on_err_count > 5) || (pd->off_err_count > 5))
+					panic("%s:: PM DOMAIN %s occurs 5 five consecutive fail!!\n", pd->name,  power_flags ? "ON":"OFF");
+
+				return -ETIMEDOUT;
 			}
 			--timeout;
 			cpu_relax();
@@ -133,6 +131,12 @@ static int exynos_pd_power(struct exynos_pm_domain *pd, int power_flags)
 				__raw_readl(pd->base+8));
 		}
 	}
+
+	if (power_flags)
+		pd->on_err_count = 0;
+	else
+		pd->off_err_count = 0;
+
 	pd->status = power_flags;
 	mutex_unlock(&pd->access_lock);
 
@@ -170,7 +174,7 @@ static int exynos_genpd_power_on(struct generic_pm_domain *genpd)
 		pd->cb->on_pre(pd);
 
 	/* power domain on */
-	ret = pd->on(pd, LOCAL_PWR_CFG);
+	ret = pd->on(pd, EXYNOS_INT_LOCAL_PWR_EN);
 	if (unlikely(ret)) {
 		pr_err(PM_DOMAIN_PREFIX "%s makes error at power on!\n", genpd->name);
 		return ret;
@@ -180,8 +184,7 @@ static int exynos_genpd_power_on(struct generic_pm_domain *genpd)
 		pd->cb->on_post(pd);
 
 #if defined(CONFIG_EXYNOS5430_BTS) || defined(CONFIG_EXYNOS5422_BTS)	\
-	|| defined(CONFIG_EXYNOS5433_BTS) || defined(CONFIG_EXYNOS7420_BTS)
-
+	|| defined(CONFIG_EXYNOS5433_BTS)
 
 	/* enable bts features if exists */
 	if (pd->bts)
@@ -211,7 +214,7 @@ static int exynos_genpd_power_off(struct generic_pm_domain *genpd)
 	}
 
 #if defined(CONFIG_EXYNOS5430_BTS) || defined(CONFIG_EXYNOS5422_BTS)	\
-	|| defined(CONFIG_EXYNOS5433_BTS) || defined(CONFIG_EXYNOS7420_BTS)
+	|| defined(CONFIG_EXYNOS5433_BTS)
 	/* disable bts features if exists */
 	if (pd->bts)
 		bts_initialize(pd->name, false);
@@ -222,19 +225,8 @@ static int exynos_genpd_power_off(struct generic_pm_domain *genpd)
 
 	ret = pd->off(pd, 0);
 	if (unlikely(ret)) {
-		if (ret == -EBUSY) {
-			pr_err(PM_DOMAIN_PREFIX "Timed out during %s  power off! -> forced power off\n", genpd->name);
-			if (pd->cb && pd->cb->forced_off_pre)
-				pd->cb->forced_off_pre(pd);
-			ret = pd->off(pd, 0);
-			if (unlikely(ret)) {
-				pr_err(PM_DOMAIN_PREFIX "%s occur error at power off!\n", genpd->name);
-				return ret;
-			}
-		} else {
-			pr_err(PM_DOMAIN_PREFIX "%s occur error at power off!\n", genpd->name);
-			return ret;
-		}
+		pr_err(PM_DOMAIN_PREFIX "%s occur error at power off!\n", genpd->name);
+		return ret;
 	}
 
 	if (pd->cb && pd->cb->off_post)
@@ -246,7 +238,7 @@ static int exynos_genpd_power_off(struct generic_pm_domain *genpd)
 #ifdef CONFIG_OF
 
 #if defined(CONFIG_EXYNOS5430_BTS) || defined(CONFIG_EXYNOS5422_BTS)	\
-	|| defined(CONFIG_EXYNOS5433_BTS) || defined(CONFIG_EXYNOS7420_BTS)
+	|| defined(CONFIG_EXYNOS5433_BTS)
 /**
  *  of_device_bts_is_available - check if bts feature is enabled or not
  *
@@ -286,7 +278,7 @@ static void exynos_pm_powerdomain_init(struct exynos_pm_domain *pd)
 	pd->check_status = exynos_pd_status;
 
 #if defined(CONFIG_EXYNOS5430_BTS) || defined(CONFIG_EXYNOS5422_BTS)	\
-	|| defined(CONFIG_EXYNOS5433_BTS) || defined(CONFIG_EXYNOS7420_BTS)
+	|| defined(CONFIG_EXYNOS5433_BTS)
 	do {
 		int ret;
 
@@ -464,26 +456,18 @@ static __init int exynos_pm_dt_parse_domains(void)
 		pd->on = exynos_pd_power;
 		pd->off = exynos_pd_power;
 		pd->cb = exynos_pd_find_callback(pd);
-#if defined(CONFIG_SOC_EXYNOS7420) || defined(CONFIG_SOC_EXYNOS7580)
-		pd->pd_data = (void *)exynos_pd_find_data(pd);
-#endif
+#ifdef CONFIG_SOC_EXYNOS5433
 		ret = exynos_pd_clk_get(pd);
 		if (ret) {
 			pr_err(PM_DOMAIN_PREFIX "%s: failed to get pd clk\n", __func__);
 			return ret;
 		}
+#endif
 		ret = of_property_read_u32_index(np, "pd-option", 0, &val);
 		if (ret)
 			pd->pd_option = 0x0102;
 		else
 			pd->pd_option = val;
-#if defined(CONFIG_SOC_EXYNOS7420)
-		ret = of_property_read_u32_index(np, "pd-timeout", 0, &val);
-		if (ret)
-			pd->pd_timeout = 1;
-		else
-			pd->pd_timeout = val;
-#endif
 
 		if (pd->cb) {
 			if (pd->cb->on)
@@ -494,7 +478,7 @@ static __init int exynos_pm_dt_parse_domains(void)
 
 		platform_set_drvdata(pdev, pd);
 
-		if (pd->cb && pd->cb->init) {
+		if (pd->cb->init) {
 			ret = pd->cb->init(pd);
 			if (ret) {
 				iounmap(pd->base);
@@ -509,11 +493,6 @@ static __init int exynos_pm_dt_parse_domains(void)
 
 		exynos_pm_powerdomain_init(pd);
 
-		mutex_lock(&epd_list_lock);
-		list_add(&pd->epd_list_node, &epd_list);
-		mutex_unlock(&epd_list_lock);
-
-
 		/* add LOGICAL sub-domain
 		 * It is not assumed that there is REAL sub-domain.
 		 * Power on/off functions are not defined here.
@@ -522,12 +501,13 @@ static __init int exynos_pm_dt_parse_domains(void)
 			struct exynos_pm_domain *sub_pd;
 			struct platform_device *sub_pdev;
 
+			if (!children)
+				break;
+
 			sub_pd = kzalloc(sizeof(*sub_pd), GFP_KERNEL);
 			if (!sub_pd) {
 				pr_err("%s: failed to allocate memory for power domain\n",
 						__func__);
-				kfree(pd->genpd.name);
-				kfree(pd);
 				return -ENOMEM;
 			}
 
@@ -618,10 +598,11 @@ static int __init exynos5_pm_domain_init(void)
 	pr_err(PM_DOMAIN_PREFIX "PM Domain works along with Device Tree\n");
 	return -EPERM;
 }
-subsys_initcall(exynos5_pm_domain_init);
+arch_initcall(exynos5_pm_domain_init);
 
 static __init int exynos_pm_domain_idle(void)
 {
+
 	pr_info(PM_DOMAIN_PREFIX "Power off unused power domains.\n");
 	pm_genpd_poweroff_unused();
 

@@ -19,8 +19,7 @@
 	defined(CONFIG_ARM_EXYNOS5420_BUS_DEVFREQ) ||	\
 	defined(CONFIG_ARM_EXYNOS5430_BUS_DEVFREQ) ||	\
 	defined(CONFIG_ARM_EXYNOS5422_BUS_DEVFREQ) ||	\
-	defined(CONFIG_ARM_EXYNOS5433_BUS_DEVFREQ) ||	\
-	defined(CONFIG_ARM_EXYNOS7420_BUS_DEVFREQ)
+	defined(CONFIG_ARM_EXYNOS5433_BUS_DEVFREQ)
 #define CONFIG_MFC_USE_BUS_DEVFREQ
 #endif
 
@@ -39,7 +38,6 @@ struct s5p_mfc_qos {
 #ifndef CONFIG_ARM_EXYNOS_IKS_CPUFREQ
 	unsigned int freq_kfc;
 #endif
-	unsigned int has_enc_table;
 };
 #endif
 
@@ -55,8 +53,6 @@ enum mfc_ip_version {
 	IP_VER_MFC_6A_1,
 	IP_VER_MFC_6A_2,
 	IP_VER_MFC_7A_0,
-	IP_VER_MFC_8I_0,
-	IP_VER_MFC_6I_0,
 };
 
 struct s5p_mfc_platdata {

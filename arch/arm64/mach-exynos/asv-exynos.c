@@ -1,6 +1,6 @@
-/* linux/arch/arm64/mach-exynos/asv-exynos.c
+/* linux/arch/arm/mach-exynos/asv-exynos.c
  *
- * Copyright (c) 2014 Samsung Electronics Co., Ltd.
+ * Copyright (c) 2012 Samsung Electronics Co., Ltd.
  *		http://www.samsung.com/
  *
  * EXYNOS5 - ASV(Adoptive Support Voltage) driver
@@ -25,17 +25,15 @@
 
 #include <mach/map.h>
 #include <mach/asv-exynos.h>
-#include <mach/asv-exynos_cal.h>
 
 static LIST_HEAD(asv_list);
 static DEFINE_MUTEX(asv_mutex);
-static struct asv_common *exynos_asv_common;
 
-#ifdef CONFIG_EXYNOS_ASV_MARGIN_TEST
+#ifdef CONFIG_ASV_MARGIN_TEST
 #define MARGIN_UNIT	(12500)
 #define ID_NAME(x)	\
-	(x == ID_CL1) ? "CL1" : \
-	((x == ID_CL0) ? "CL0" : \
+	(x == ID_ARM) ? "ARM" : \
+	((x == ID_KFC) ? "KFC" : \
 	((x == ID_INT) ? "INT" : \
 	((x == ID_MIF) ? "MIF" : \
 	((x == ID_G3D) ? "G3D" : \
@@ -69,13 +67,12 @@ struct asv_info *asv_get(enum asv_type_id exynos_asv_type_id)
 	return 0;
 }
 
-#if defined (CONFIG_EXYNOS_ASV)
 unsigned int get_match_volt(enum asv_type_id target_type, unsigned int target_freq)
 {
 	struct asv_info *match_asv_info = asv_get(target_type);
 	unsigned int target_dvfs_level;
 	unsigned int i;
-#ifdef CONFIG_EXYNOS_ASV_MARGIN_TEST
+#ifdef CONFIG_ASV_MARGIN_TEST
 	int actual_volt = 0;
 	int margin_volt;
 #endif
@@ -89,7 +86,7 @@ unsigned int get_match_volt(enum asv_type_id target_type, unsigned int target_fr
 
 	for (i = 0; i < target_dvfs_level; i++) {
 		if (match_asv_info->asv_volt[i].asv_freq == target_freq) {
-#ifndef CONFIG_EXYNOS_ASV_MARGIN_TEST
+#ifndef CONFIG_ASV_MARGIN_TEST
 			return match_asv_info->asv_volt[i].asv_value;
 #else
 			actual_volt = match_asv_info->asv_volt[i].asv_value;
@@ -98,7 +95,7 @@ unsigned int get_match_volt(enum asv_type_id target_type, unsigned int target_fr
 		}
 	}
 
-#ifdef CONFIG_EXYNOS_ASV_MARGIN_TEST
+#ifdef CONFIG_ASV_MARGIN_TEST
 	if (actual_volt) {
 		margin_volt = actual_volt + ((actual_volt * offset_percent)/100);
 		if (offset_percent < -5) {
@@ -124,9 +121,7 @@ unsigned int get_match_volt(enum asv_type_id target_type, unsigned int target_fr
 	/* If there is no matched freq, return max supplied voltage */
 	return match_asv_info->max_volt_value;
 }
-#endif
 
-#if defined (CONFIG_EXYNOS_ASV_DYNAMIC_ABB)
 unsigned int get_match_abb(enum asv_type_id target_type, unsigned int target_freq)
 {
 	struct asv_info *match_asv_info = asv_get(target_type);
@@ -189,7 +184,6 @@ unsigned int set_match_abb(enum asv_type_id target_type, unsigned int target_abb
 
 	return 0;
 }
-#endif
 
 static void set_asv_info(struct asv_common *exynos_asv_common, bool show_volt)
 {
@@ -199,146 +193,70 @@ static void set_asv_info(struct asv_common *exynos_asv_common, bool show_volt)
 	list_for_each_entry(exynos_asv_info, &asv_list, node) {
 		match_grp_nr = exynos_asv_info->ops->get_asv_group(exynos_asv_common);
 		exynos_asv_info->result_asv_grp = match_grp_nr;
-		pr_info("%s ASV IDS/HPM group is %d\n", exynos_asv_info->name,
+		pr_info("%s ASV group is %d\n", exynos_asv_info->name,
 						exynos_asv_info->result_asv_grp);
 		exynos_asv_info->ops->set_asv_info(exynos_asv_info, show_volt);
 	}
 }
 
-unsigned int get_sub_grp_match_asv_grp(enum asv_type_id target_type, unsigned int lv)
-{
-	struct asv_info *match_asv_info = asv_get(target_type);
-
-	if (!match_asv_info) {
-		pr_info("EXYNOS ASV: failed to %s(type: %d)\n", __func__, target_type);
-		return 0;
-	}
-
-	if (!match_asv_info->asv_sub_grp) {
-		pr_info("EXYNOS ASV: request for nonexist asv_sub_grp(type: %d)\n", target_type);
-		return 0;
-	}
-
-	if (cal_get_table_ver() == 0)
-		return 15;
-
-	return match_asv_info->ops->get_asv_sub_group(match_asv_info, lv);
-}
-
-#ifdef CONFIG_EXYNOS_ASV_SUPPORT_RCC
-void set_rcc_info(void)
-{
-	struct asv_info *asv_info;
-
-	list_for_each_entry(asv_info, &asv_list, node)
-		asv_info->ops->set_rcc_info(asv_info);
-
-	exynos_asv_common->ops_cal->set_rcc_limit_info();
-}
-#endif
-
 #ifdef CONFIG_SEC_PM_DEBUG
-static int asv_group_show(struct seq_file *s, void *d)
+static int asv_debug_show(struct seq_file *s, void *d)
 {
 	struct asv_info *ai;
+	int fused_asv_group;
 	int i;
 	bool useABB = false;
 
 	list_for_each_entry(ai, &asv_list, node) {
 		seq_printf(s, "%s ASV group is %d\n", ai->name, ai->result_asv_grp);
 
-#ifdef CONFIG_EXYNOS_ASV_DYNAMIC_ABB
-		if (ai->ops_cal && ai->ops_cal->get_use_abb)
+		if (ai->ops_cal && ai->ops_cal->get_use_abb && ai->ops_cal->get_abb)
 			useABB = ai->ops_cal->get_use_abb(ai->asv_type);
-		else
-			useABB = false;
-#else
-	useABB = false;
-#endif
+
 		for (i = 0; i < ai->dvfs_level_nr; i++) {
-#ifdef CONFIG_EXYNOS_ASV_SUPPORT_RCC
+			if (ai->ops_cal && ai->ops_cal->get_fused_grp)
+				fused_asv_group = ai->ops_cal->get_fused_grp(ai->asv_type, i);
+			else
+				fused_asv_group = -1;
+
 			if (useABB)
-				seq_printf(s, "%s LV%d freq : %d volt : %d, "
-						"abb : %d, rcc: %d, group: %d\n",
+				seq_printf(s, "%s LV%d freq : %d volt : %d"
+						" abb : %d, fused_gr :%d\n",
 						ai->name, i,
 						ai->asv_volt[i].asv_freq,
 						ai->asv_volt[i].asv_value,
 						ai->asv_abb[i].asv_value,
-						ai->asv_rcc[i].asv_value,
-						ai->asv_sub_grp[i].asv_grp);
+						fused_asv_group);
 			else
-				seq_printf(s, "%s LV%d freq : %d volt : %d, "
-						"rcc : %d, group : %d\n",
+				seq_printf(s, "%s LV%d freq : %d volt : %d,"
+						" fused_gr : %d\n",
 						ai->name, i,
 						ai->asv_volt[i].asv_freq,
 						ai->asv_volt[i].asv_value,
-						ai->asv_rcc[i].asv_value,
-						ai->asv_sub_grp[i].asv_grp);
-#else
-			if (useABB)
-				seq_printf(s, "%s LV%d freq : %d volt : %d, "
-						"abb : %d, group: %d\n",
-						ai->name, i,
-						ai->asv_volt[i].asv_freq,
-						ai->asv_volt[i].asv_value,
-						ai->asv_abb[i].asv_value,
-						ai->asv_sub_grp[i].asv_grp);
-			else
-				seq_printf(s, "%s LV%d freq : %d volt : %d, "
-						"group : %d\n",
-						ai->name, i,
-						ai->asv_volt[i].asv_freq,
-						ai->asv_volt[i].asv_value,
-						ai->asv_sub_grp[i].asv_grp);
-#endif
+						fused_asv_group);
 		}
 	}
 
 	return 0;
 }
 
-static int asv_group_open(struct inode *inode, struct file *file)
+static int asv_debug_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, asv_group_show, inode->i_private);
+	return single_open(file, asv_debug_show, inode->i_private);
 }
 
-const static struct file_operations asv_group_fops = {
-	.open		= asv_group_open,
+
+const static struct file_operations asv_debug_fops = {
+	.open		= asv_debug_open,
 	.read		= seq_read,
 	.llseek		= seq_lseek,
 	.release	= single_release,
 };
-
-static int asv_summary_show(struct seq_file *s, void *d)
-{
-	unsigned int asv_summary[ASV_TYPE_END];
-	unsigned int i;
-
-	for (i = 0; i < ASV_TYPE_END; i++)
-		asv_summary[i] = get_sub_grp_match_asv_grp(i, 0);
-
-	seq_printf(s, "big:%u, LITTLE:%u, INT:%u, MIF:%u, G3D:%u, ISP:%u\n",
-			asv_summary[ID_CL1], asv_summary[ID_CL0],
-			asv_summary[ID_INT], asv_summary[ID_MIF],
-			asv_summary[ID_G3D], asv_summary[ID_ISP]);
-	return 0;
-}
-
-static int asv_summary_open(struct inode *inode, struct file *file)
-{
-	return single_open(file, asv_summary_show, inode->i_private);
-}
-
-const static struct file_operations asv_summary_fops = {
-	.open		= asv_summary_open,
-	.read		= seq_read,
-	.llseek		= seq_lseek,
-	.release	= single_release,
-};
-#endif /* CONFIG_SEC_PM_DEBUG */
+#endif
 
 static int __init asv_init(void)
 {
+	struct asv_common *exynos_asv_common;
 	int ret = 0;
 
 	exynos_asv_common = kzalloc(sizeof(struct asv_common), GFP_KERNEL);
@@ -346,21 +264,25 @@ static int __init asv_init(void)
 	if (!exynos_asv_common) {
 		pr_err("ASV : Allocation failed\n");
 		ret = -EINVAL;
-		goto out;
+		goto out1;
 	}
 
 	/* Define init function for each SoC types */
-	ret = exynos_init_asv(exynos_asv_common);
-
-	if (ret) {
+	if (soc_is_exynos5430()) {
+		ret = exynos5430_init_asv(exynos_asv_common);
+	} else if (soc_is_exynos5422()) {
+		ret = exynos5422_init_asv(exynos_asv_common);
+	} else if (soc_is_exynos5433()) {
+		ret = exynos5_init_asv(exynos_asv_common);
+	} else {
 		pr_err("ASV : Unknown SoC type\n");
 		ret = -EINVAL;
-		goto out;
+		goto out2;
 	}
 
 	if (ret) {
 		pr_err("ASV : asv initialize failed\n");
-		goto out;
+		goto out2;
 	}
 
 	/* If it is need to initialize, run init function */
@@ -368,7 +290,7 @@ static int __init asv_init(void)
 		if (exynos_asv_common->init()) {
 			pr_err("ASV : Can not run init functioin\n");
 			ret = -EINVAL;
-			goto out;
+			goto out2;
 		}
 	}
 
@@ -378,16 +300,17 @@ static int __init asv_init(void)
 	} else {
 		pr_err("ASV : There is no regist_asv_member function\n");
 		ret = -EINVAL;
-		goto out;
+		goto out2;
 	}
 
 	set_asv_info(exynos_asv_common, true);
 #ifdef CONFIG_SEC_PM_DEBUG
-	debugfs_create_file("asv_group", S_IRUSR, NULL, NULL, &asv_group_fops);
-	debugfs_create_file("asv_summary", S_IRUSR, NULL, NULL, &asv_summary_fops);
+	debugfs_create_file("asv_group", S_IRUSR, NULL, NULL, &asv_debug_fops);
 #endif
 
-out:
+out2:
+	kfree(exynos_asv_common);
+out1:
 	return ret;
 }
 arch_initcall_sync(asv_init);

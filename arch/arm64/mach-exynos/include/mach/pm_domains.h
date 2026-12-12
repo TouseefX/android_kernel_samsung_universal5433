@@ -31,7 +31,9 @@
 
 #include <mach/regs-clock.h>
 #include <mach/regs-pmu.h>
-#include <soc/samsung/bts.h>
+#include <mach/bts.h>
+
+#include <plat/devs.h>
 
 #define PM_DOMAIN_PREFIX	"PM DOMAIN: "
 
@@ -57,7 +59,6 @@ struct exynos_pd_callback {
 	int (*on)(struct exynos_pm_domain *pd, int power_flags);
 	int (*on_post)(struct exynos_pm_domain *pd);
 	int (*off_pre)(struct exynos_pm_domain *pd);
-	int (*forced_off_pre)(struct exynos_pm_domain *pd);
 	int (*off)(struct exynos_pm_domain *pd, int power_flags);
 	int (*off_post)(struct exynos_pm_domain *pd);
 	unsigned int status;
@@ -73,43 +74,20 @@ struct exynos_pm_domain {
 	struct exynos_pd_callback *cb;
 	unsigned int status;
 	unsigned int pd_option;
-#if defined(CONFIG_SOC_EXYNOS7420)
-	unsigned int pd_timeout;
-#endif
 #if defined(CONFIG_EXYNOS5430_BTS) || defined(CONFIG_EXYNOS5422_BTS)	\
-	|| defined(CONFIG_EXYNOS5433_BTS) || defined(CONFIG_EXYNOS7420_BTS)
+	|| defined(CONFIG_EXYNOS5433_BTS)
 	unsigned int bts;
 #endif
 
 	struct mutex access_lock;
+	int on_err_count;
+	int off_err_count;
 	void *priv;
-#if defined(CONFIG_SOC_EXYNOS7420) || defined(CONFIG_SOC_EXYNOS7580)
-	void *pd_data;
-#endif
-	struct list_head epd_list_node;
 };
-
-#if defined(CONFIG_SOC_EXYNOS7420) || defined(CONFIG_SOC_EXYNOS7580)
-struct exynos_pd_clk {
-	void __iomem *reg;
-	u8 bit_offset;
-	struct clk *clock;
-	const char *domain_name;
-};
-
-struct exynos_pd_reg {
-	void __iomem *reg;
-	u8 bit_offset;
-};
-#endif
 
 struct exynos_pd_callback * exynos_pd_find_callback(struct exynos_pm_domain *pd);
+#if defined(CONFIG_SOC_EXYNOS5433)
 int exynos_pd_clk_get(struct exynos_pm_domain *pd);
-#if defined(CONFIG_SOC_EXYNOS7420)
-struct exynos7420_pd_data *exynos_pd_find_data(struct exynos_pm_domain *pd);
-#elif defined(CONFIG_SOC_EXYNOS7580)
-struct exynos7580_pd_data *exynos_pd_find_data(struct exynos_pm_domain *pd);
 #endif
-struct exynos_pm_domain *exynos_pd_lookup_name(const char *domain_name);
 
 #endif /* __ASM_ARCH_PM_RUNTIME_H */

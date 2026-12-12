@@ -12,6 +12,7 @@
  * it under the terms of the GNU General Public License version 2 as
  * published by the Free Software Foundation.
  */
+
 #include <linux/mutex.h>
 #include <linux/mfd/samsung/core.h>
 
@@ -54,7 +55,7 @@ static int exynos_pd_maudio_power_on_post(struct exynos_pm_domain *pd)
 {
 	DEBUG_PRINT_INFO("%s\n", __func__);
 
-	exynos_restore_sfr(exynos_pd_maudio_clk_save,
+	s3c_pm_do_restore_core(exynos_pd_maudio_clk_save,
 			ARRAY_SIZE(exynos_pd_maudio_clk_save));
 
 	/* set noc-bus timeout */
@@ -67,7 +68,7 @@ static int exynos_pd_maudio_power_off_pre(struct exynos_pm_domain *pd)
 {
 	DEBUG_PRINT_INFO("%s\n", __func__);
 
-	exynos_save_sfr(exynos_pd_maudio_clk_save,
+	s3c_pm_do_save(exynos_pd_maudio_clk_save,
 			ARRAY_SIZE(exynos_pd_maudio_clk_save));
 
 	return 0;
@@ -83,7 +84,7 @@ static int exynos_pd_g3d_power_on_pre(struct exynos_pm_domain *pd)
 
 	exynos5_pd_enable_clk(gateclks_g3d, ARRAY_SIZE(gateclks_g3d));
 
-	exynos_tmu_core_control(false, EXYNOS_TMU_CORE_GPU);	/* disable G3D TMU core before G3D is turned off */
+	exynos_tmu_core_control(false, 2);	/* disable G3D TMU core before G3D is turned off */
 
 	return 0;
 }
@@ -92,10 +93,10 @@ static int exynos_pd_g3d_power_on_post(struct exynos_pm_domain *pd)
 {
 	DEBUG_PRINT_INFO("%s\n", __func__);
 
-	exynos_restore_sfr(exynos_pd_g3d_clk_save,
+	s3c_pm_do_restore_core(exynos_pd_g3d_clk_save,
 			ARRAY_SIZE(exynos_pd_g3d_clk_save));
 
-	exynos_tmu_core_control(true, EXYNOS_TMU_CORE_GPU);	/* enable G3D TMU core after G3D is turned on */
+	exynos_tmu_core_control(true, 2);	/* enable G3D TMU core after G3D is turned on */
 
 	/* set noc-bus timeout */
 	__raw_writel(1, S5P_VA_SYSREG_G3D + 0x700);
@@ -112,7 +113,7 @@ static int exynos_pd_g3d_power_off_pre(struct exynos_pm_domain *pd)
 		is_g3d_clk_en = true;
 	}
 
-	exynos_save_sfr(exynos_pd_g3d_clk_save,
+	s3c_pm_do_save(exynos_pd_g3d_clk_save,
 			ARRAY_SIZE(exynos_pd_g3d_clk_save));
 
 	return 0;
@@ -149,7 +150,7 @@ static int exynos_pd_mfc_power_on_post(struct exynos_pm_domain *pd)
 {
 	DEBUG_PRINT_INFO("%s\n", __func__);
 
-	exynos_restore_sfr(exynos_pd_mfc_clk_save,
+	s3c_pm_do_restore_core(exynos_pd_mfc_clk_save,
 			ARRAY_SIZE(exynos_pd_mfc_clk_save));
 
 	exynos_pd_notify_power_state(pd, true);
@@ -172,7 +173,7 @@ static int exynos_pd_mfc_power_off_pre(struct exynos_pm_domain *pd)
 		is_mfc_clk_en = true;
 	}
 
-	exynos_save_sfr(exynos_pd_mfc_clk_save,
+	s3c_pm_do_save(exynos_pd_mfc_clk_save,
 			ARRAY_SIZE(exynos_pd_mfc_clk_save));
 
 	return 0;
@@ -210,7 +211,7 @@ static int exynos_pd_hevc_power_on_post(struct exynos_pm_domain *pd)
 {
 	DEBUG_PRINT_INFO("%s\n", __func__);
 
-	exynos_restore_sfr(exynos_pd_hevc_clk_save,
+	s3c_pm_do_restore_core(exynos_pd_hevc_clk_save,
 			ARRAY_SIZE(exynos_pd_hevc_clk_save));
 
 	exynos_pd_notify_power_state(pd, true);
@@ -233,7 +234,7 @@ static int exynos_pd_hevc_power_off_pre(struct exynos_pm_domain *pd)
 		is_hevc_clk_en = true;
 	}
 
-	exynos_save_sfr(exynos_pd_hevc_clk_save,
+	s3c_pm_do_save(exynos_pd_hevc_clk_save,
 			ARRAY_SIZE(exynos_pd_hevc_clk_save));
 
 	return 0;
@@ -271,7 +272,7 @@ static int exynos_pd_gscl_power_on_post(struct exynos_pm_domain *pd)
 {
 	DEBUG_PRINT_INFO("%s\n", __func__);
 
-	exynos_restore_sfr(exynos_pd_gscl_clk_save,
+	s3c_pm_do_restore_core(exynos_pd_gscl_clk_save,
 			ARRAY_SIZE(exynos_pd_gscl_clk_save));
 
 	exynos_pd_notify_power_state(pd, true);
@@ -291,7 +292,7 @@ static int exynos_pd_gscl_power_off_pre(struct exynos_pm_domain *pd)
 		is_gscl_clk_en = true;
 	}
 
-	exynos_save_sfr(exynos_pd_gscl_clk_save,
+	s3c_pm_do_save(exynos_pd_gscl_clk_save,
 			ARRAY_SIZE(exynos_pd_gscl_clk_save));
 
 	return 0;
@@ -334,7 +335,7 @@ static int exynos_pd_disp_power_on_post(struct exynos_pm_domain *pd)
 {
 	DEBUG_PRINT_INFO("%s\n", __func__);
 
-	exynos_restore_sfr(exynos_pd_disp_clk_save,
+	s3c_pm_do_restore_core(exynos_pd_disp_clk_save,
 			ARRAY_SIZE(exynos_pd_disp_clk_save));
 
 	exynos_pd_notify_power_state(pd, true);
@@ -365,7 +366,7 @@ static int exynos_pd_disp_power_off_pre(struct exynos_pm_domain *pd)
 		is_disp_clk_en = true;
 	}
 
-	exynos_save_sfr(exynos_pd_disp_clk_save,
+	s3c_pm_do_save(exynos_pd_disp_clk_save,
 			ARRAY_SIZE(exynos_pd_disp_clk_save));
 
 	return 0;
@@ -460,7 +461,7 @@ static int exynos_pd_mscl_power_on_post(struct exynos_pm_domain *pd)
 {
 	DEBUG_PRINT_INFO("%s\n", __func__);
 
-	exynos_restore_sfr(exynos_pd_mscl_clk_save,
+	s3c_pm_do_restore_core(exynos_pd_mscl_clk_save,
 			ARRAY_SIZE(exynos_pd_mscl_clk_save));
 
 	exynos_pd_notify_power_state(pd, true);
@@ -486,7 +487,7 @@ static int exynos_pd_mscl_power_off_pre(struct exynos_pm_domain *pd)
 		is_mscl_clk_en = true;
 	}
 
-	exynos_save_sfr(exynos_pd_mscl_clk_save,
+	s3c_pm_do_save(exynos_pd_mscl_clk_save,
 			ARRAY_SIZE(exynos_pd_mscl_clk_save));
 
 	return clk_set_parent(msclclk->mout_aclk_mscl_400_user,
@@ -531,7 +532,7 @@ static int exynos_pd_g2d_power_on_post(struct exynos_pm_domain *pd)
 {
 	DEBUG_PRINT_INFO("%s\n", __func__);
 
-	exynos_restore_sfr(exynos_pd_g2d_clk_save,
+	s3c_pm_do_restore_core(exynos_pd_g2d_clk_save,
 			ARRAY_SIZE(exynos_pd_g2d_clk_save));
 
 	exynos_pd_notify_power_state(pd, true);
@@ -551,7 +552,7 @@ static int exynos_pd_g2d_power_off_pre(struct exynos_pm_domain *pd)
 		is_g2d_clk_en = true;
 	}
 
-	exynos_save_sfr(exynos_pd_g2d_clk_save,
+	s3c_pm_do_save(exynos_pd_g2d_clk_save,
 			ARRAY_SIZE(exynos_pd_g2d_clk_save));
 
 	return 0;
@@ -582,7 +583,7 @@ static int exynos_pd_isp_power_on_pre(struct exynos_pm_domain *pd)
 
 	exynos5_pd_enable_clk(gateclks_isp, ARRAY_SIZE(gateclks_isp));
 
-	exynos_tmu_core_control(false, EXYNOS_TMU_CORE_ISP);	/* disable ISP TMU core before ISP is turned off */
+	exynos_tmu_core_control(false, 4);	/* disable ISP TMU core before ISP is turned off */
 
 	return 0;
 }
@@ -591,7 +592,7 @@ static int exynos_pd_isp_power_on_post(struct exynos_pm_domain *pd)
 {
 	DEBUG_PRINT_INFO("%s\n", __func__);
 
-	exynos_restore_sfr(exynos_pd_isp_clk_save,
+	s3c_pm_do_restore_core(exynos_pd_isp_clk_save,
 			ARRAY_SIZE(exynos_pd_isp_clk_save));
 
 	exynos_pd_notify_power_state(pd, true);
@@ -602,7 +603,7 @@ static int exynos_pd_isp_power_on_post(struct exynos_pm_domain *pd)
 	__raw_writel(0x7F, S5P_VA_SYSREG_ISP + 0x20C);
 	__raw_writel(0xC, S5P_VA_SYSREG_ISP + 0x500);
 
-	exynos_tmu_core_control(true, EXYNOS_TMU_CORE_ISP);	/* enable ISP TMU core after ISP is turned on */
+	exynos_tmu_core_control(true, 4);	/* enable ISP TMU core after ISP is turned on */
 
 	return 0;
 }
@@ -641,13 +642,13 @@ static int exynos_pd_isp_power_off_pre(struct exynos_pm_domain *pd)
 	__raw_writel(0x00003FFF, EXYNOS5430_ENABLE_IP_ISP2);
 	__raw_writel(0x0000000F, EXYNOS5430_ENABLE_IP_ISP3);
 
-	__raw_writel(0x0000003F, EXYNOS_PMU_LPI_MASK_ISP_BUSMASTER);
+	__raw_writel(0x0000003F, EXYNOS5430_LPI_MASK_ISP_BUSMASTER);
 
 	reg = __raw_readl(EXYNOS5430_ENABLE_IP_ISP1);
 	reg |= (1 << 12 | 1 << 11 | 1 << 8 | 1 << 7 | 1 << 2);
 	__raw_writel(reg, EXYNOS5430_ENABLE_IP_ISP1);
 
-	exynos_save_sfr(exynos_pd_isp_clk_save,
+	s3c_pm_do_save(exynos_pd_isp_clk_save,
 			ARRAY_SIZE(exynos_pd_isp_clk_save));
 
 	return 0;
@@ -685,7 +686,7 @@ static int exynos_pd_cam0_power_on_post(struct exynos_pm_domain *pd)
 {
 	DEBUG_PRINT_INFO("%s\n", __func__);
 
-	exynos_restore_sfr(exynos_pd_cam0_clk_save,
+	s3c_pm_do_restore_core(exynos_pd_cam0_clk_save,
 			ARRAY_SIZE(exynos_pd_cam0_clk_save));
 
 	exynos_pd_notify_power_state(pd, true);
@@ -737,14 +738,14 @@ static int exynos_pd_cam0_power_off_pre(struct exynos_pm_domain *pd)
 	__raw_writel(0x0000001F, EXYNOS5430_ENABLE_IP_CAM03);
 
 	/* LPI disable */
-	__raw_writel(0x0000001F, EXYNOS_PMU_LPI_MASK_CAM0_BUSMASTER);
+	__raw_writel(0x0000001F, EXYNOS5430_LPI_MASK_CAM0_BUSMASTER);
 
 	/* Related async-bridge clock on */
 	reg = __raw_readl(EXYNOS5430_ENABLE_IP_CAM01);
 	reg |= (1 << 12);
 	__raw_writel(reg, EXYNOS5430_ENABLE_IP_CAM01);
 
-	exynos_save_sfr(exynos_pd_cam0_clk_save,
+	s3c_pm_do_save(exynos_pd_cam0_clk_save,
 			ARRAY_SIZE(exynos_pd_cam0_clk_save));
 
 	return 0;
@@ -782,7 +783,7 @@ static int exynos_pd_cam1_power_on_post(struct exynos_pm_domain *pd)
 {
 	DEBUG_PRINT_INFO("%s\n", __func__);
 
-	exynos_restore_sfr(exynos_pd_cam1_clk_save,
+	s3c_pm_do_restore_core(exynos_pd_cam1_clk_save,
 			ARRAY_SIZE(exynos_pd_cam1_clk_save));
 
 	exynos_pd_notify_power_state(pd, true);
@@ -833,13 +834,13 @@ static int exynos_pd_cam1_power_off_pre(struct exynos_pm_domain *pd)
 	__raw_writel(0x000007FF, EXYNOS5430_ENABLE_IP_CAM12);
 
 	/* LPI disable */
-	__raw_writel(0x00000003, EXYNOS_PMU_LPI_MASK_CAM1_BUSMASTER);
+	__raw_writel(0x00000003, EXYNOS5430_LPI_MASK_CAM1_BUSMASTER);
 
 	reg = __raw_readl(EXYNOS5430_ENABLE_IP_CAM11);
 	reg |= (1 << 19 | 1 << 18 | 1 << 16 | 1 << 15 | 1 << 14 | 1 << 13);
 	__raw_writel(reg, EXYNOS5430_ENABLE_IP_CAM11);
 
-	exynos_save_sfr(exynos_pd_cam1_clk_save,
+	s3c_pm_do_save(exynos_pd_cam1_clk_save,
 			ARRAY_SIZE(exynos_pd_cam1_clk_save));
 
 	return 0;
@@ -869,7 +870,7 @@ static unsigned int check_power_status(struct exynos_pm_domain *pd, int power_fl
 					unsigned int timeout)
 {
 	/* check STATUS register */
-	while ((__raw_readl(pd->base+0x4) & LOCAL_PWR_CFG) != power_flags) {
+	while ((__raw_readl(pd->base+0x4) & EXYNOS_INT_LOCAL_PWR_EN) != power_flags) {
 		if (timeout == 0) {
 			pr_err("%s@%p: %08x, %08x, %08x\n",
 					pd->genpd.name,
@@ -1063,3 +1064,160 @@ int exynos_pd_clk_get(struct exynos_pm_domain *pd)
 
 	return 0;
 }
+
+#ifdef CONFIG_SAMSUNG_USBPHY
+extern int samsung_usbphy_check_op(void);
+#else
+int samsung_usbphy_check_op(void) {}
+#endif
+#ifdef CONFIG_MMC_DW
+extern int dw_mci_exynos_request_status(void);
+#else
+int dw_mci_exynos_request_status(void) {}
+#endif
+
+int exynos_fsys_power_on(void)
+{
+//	unsigned int i;
+	unsigned int tmp;
+	unsigned int timeout = 10000;
+	unsigned int ret = 0;
+
+	/* If already fsys power domain is on, just return */
+	if ((__raw_readl(EXYNOS5433_FSYS_STATUS) & EXYNOS_INT_LOCAL_PWR_EN) == EXYNOS_INT_LOCAL_PWR_EN) {
+		pr_err("[%s] FSYS block already turn on\n", __func__);
+		return -EINVAL;
+	}
+#if 0
+	/* Clock enable before turn on power */
+	for(i = 0; i < ARRAY_SIZE(gateclks_fsys); i++) {
+		/* get clock information */
+		gateclks_fsys[i].clock = samsung_clk_get_by_reg((unsigned long)gateclks_fsys[i].reg,
+									gateclks_fsys[i].bit_offset);
+		if (!gateclks_fsys[i].clock) {
+			pr_err("[%s]clock get fail with 0x%08x address[%d]\n",
+						__func__, (unsigned int)gateclks_fsys[i].reg,
+						gateclks_fsys[i].bit_offset);
+			ret = -ENODEV;
+			goto out_clk_disable;
+		}
+		/* Enable clock */
+		clk_prepare_enable(gateclks_fsys[i].clock);
+	}
+#else
+	tmp = __raw_readl(EXYNOS5430_ENABLE_ACLK_TOP);
+	tmp |= (1 << 18);
+	__raw_writel(tmp, EXYNOS5430_ENABLE_ACLK_TOP);
+
+	tmp = __raw_readl(EXYNOS5430_ENABLE_SCLK_TOP_FSYS);
+	tmp |= 0xFF;
+	__raw_writel(tmp, EXYNOS5430_ENABLE_SCLK_TOP_FSYS);
+
+#endif
+	/* Turn on FSYS_PMU */
+	tmp = __raw_readl(EXYNOS5433_FSYS_CONFIGURATION);
+	tmp |= EXYNOS_INT_LOCAL_PWR_EN;
+	__raw_writel(tmp, EXYNOS5433_FSYS_CONFIGURATION);
+
+	/* Check FSYS STATUS */
+	while((__raw_readl(EXYNOS5433_FSYS_STATUS) & EXYNOS_INT_LOCAL_PWR_EN) != EXYNOS_INT_LOCAL_PWR_EN) {
+		if (timeout == 0) {
+			pr_err("[%s] option : 0x%08x configuration : 0x%08x status : 0x%08x\n",
+					__func__, __raw_readl(EXYNOS5433_FSYS_OPTION),
+					__raw_readl(EXYNOS5433_FSYS_CONFIGURATION),
+					__raw_readl(EXYNOS5433_FSYS_STATUS));
+
+			ret = -ETIMEDOUT;
+			goto timeout_err;
+		}
+
+		--timeout;
+		//cpu_relax();
+		//usleep_range(8, 10);
+	}
+	/* Release PAD retention for MMC */
+	__raw_writel(0x10000000, EXYNOS5433_PAD_RETENTION_MMC0_OPTION);
+	__raw_writel(0x10000000, EXYNOS5433_PAD_RETENTION_MMC1_OPTION);
+	__raw_writel(0x10000000, EXYNOS5433_PAD_RETENTION_MMC2_OPTION);
+
+	/* clock restore for FSYS block CMU */
+	s3c_pm_do_restore_core(exynos_pd_fsys_clk_save,
+			ARRAY_SIZE(exynos_pd_fsys_clk_save));
+//out_clk_disable:
+timeout_err:
+
+	return ret;
+}
+EXPORT_SYMBOL(exynos_fsys_power_on);
+
+int exynos_fsys_power_off(void)
+{
+//	unsigned int i;
+	unsigned int tmp;
+	unsigned int timeout = 10000;
+	unsigned int ret = 0;
+
+	/* If already fsys power domain is off, just return */
+	if ((__raw_readl(EXYNOS5433_FSYS_STATUS) & EXYNOS_INT_LOCAL_PWR_EN) == 0) {
+		pr_err("[%s] FSYS block already turn off\n", __func__);
+		return -EINVAL;
+	}
+
+	/* Before turn off FSYS power domain, Save FSYS clocks */
+	s3c_pm_do_save(exynos_pd_fsys_clk_save,
+			ARRAY_SIZE(exynos_pd_fsys_clk_save));
+#if 0
+	/* Clock enable before turn off power */
+	for(i = 0; i < ARRAY_SIZE(gateclks_fsys); i++) {
+		/* get clock information */
+		gateclks_fsys[i].clock = samsung_clk_get_by_reg((unsigned long)gateclks_fsys[i].reg,
+									gateclks_fsys[i].bit_offset);
+		if (!gateclks_fsys[i].clock) {
+			pr_err("[%s]clock get fail with 0x%08x address[%d]\n",
+						__func__,(unsigned int)gateclks_fsys[i].reg,
+						gateclks_fsys[i].bit_offset);
+			ret = -ENODEV;
+			goto out_clk_disable;
+		}
+		clk_prepare_enable(gateclks_fsys[i].clock);
+	}
+#else
+	tmp = __raw_readl(EXYNOS5430_ENABLE_ACLK_TOP);
+	tmp |= (1 << 18);
+	__raw_writel(tmp, EXYNOS5430_ENABLE_ACLK_TOP);
+
+	tmp = __raw_readl(EXYNOS5430_ENABLE_SCLK_TOP_FSYS);
+	tmp |= 0xFF;
+	__raw_writel(tmp, EXYNOS5430_ENABLE_SCLK_TOP_FSYS);
+#endif
+	/* Turn off FSYS_PMU */
+	tmp = __raw_readl(EXYNOS5433_FSYS_CONFIGURATION);
+	tmp &= ~EXYNOS_INT_LOCAL_PWR_EN;
+	__raw_writel(tmp, EXYNOS5433_FSYS_CONFIGURATION);
+
+	/* Check FSYS STATUS */
+	while((__raw_readl(EXYNOS5433_FSYS_STATUS) & EXYNOS_INT_LOCAL_PWR_EN) != 0) {
+		if (timeout == 0) {
+			pr_err("[%s] option : 0x%08x configuration : 0x%08x status : 0x%08x\n",
+					__func__, __raw_readl(EXYNOS5433_FSYS_OPTION),
+					__raw_readl(EXYNOS5433_FSYS_CONFIGURATION),
+					__raw_readl(EXYNOS5433_FSYS_STATUS));
+
+			ret = -ETIMEDOUT;
+			goto timeout_err;
+		}
+
+		--timeout;
+		//cpu_relax();
+		//usleep_range(8, 10);
+	}
+
+	/* Set parent of clocks for FSYS to OSC */
+	__raw_writel(0x0, EXYNOS5430_SRC_SEL_TOP_FSYS0);
+	__raw_writel(0x0, EXYNOS5430_SRC_SEL_TOP_FSYS1);
+//out_clk_disable:
+timeout_err:
+
+	return ret;
+}
+EXPORT_SYMBOL(exynos_fsys_power_off);

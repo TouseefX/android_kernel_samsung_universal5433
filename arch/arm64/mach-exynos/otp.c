@@ -1,4 +1,4 @@
-/* linux/arch/arm64/mach-exynos/include/mach/otp.c
+/* linux/arch/arm/mach-exynos/include/mach/otp.c
 *
 * Copyright (c) 2014 Samsung Electronics Co., Ltd.
 *              http://www.samsung.com/

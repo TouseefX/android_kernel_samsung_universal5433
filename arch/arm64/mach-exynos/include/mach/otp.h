@@ -1,4 +1,4 @@
-/* linux/arch/arm64/mach-exynos/include/mach/otp.h
+/* linux/arch/arm/mach-exynos/include/mach/otp.h
 *
 * Copyright (c) 2014 Samsung Electronics Co., Ltd.
 *              http://www.samsung.com/
@@ -13,6 +13,7 @@
 #ifndef __OTP_H__
 #define __OTP_H__
 
+#include <linux/printk.h>
 #include <linux/io.h>
 #include <mach/map.h>
 

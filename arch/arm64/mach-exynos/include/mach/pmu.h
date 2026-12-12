@@ -1,5 +1,6 @@
-/*
- * Copyright (c) 2014 Samsung Electronics Co., Ltd.
+/* linux/arch/arm/mach-exynos/include/mach/pmu.h
+ *
+ * Copyright (c) 2011 Samsung Electronics Co., Ltd.
  *		http://www.samsung.com/
  *
  * EXYNOS - PMU(Power Management Unit) support
@@ -9,79 +10,91 @@
  * published by the Free Software Foundation.
 */
 
-#ifndef __EXYNOS_PMU_H
-#define __EXYNOS_PMU_H __FILE__
+#ifndef __ASM_ARCH_PMU_H
+#define __ASM_ARCH_PMU_H __FILE__
 
-#ifndef CONFIG_SOC_EXYNOS7580
-#include <mach/exynos-powermode.h>
+#define PMU_TABLE_END	NULL
+#define CLUSTER_NUM	2
+#define CPUS_PER_CLUSTER	4
+
+/* PMU(Power Management Unit) support */
+enum sys_powerdown {
+#if defined(CONFIG_SOC_EXYNOS5430)
+	SYS_AFTR,
+	SYS_LPD,
+	SYS_LPA,
+	SYS_ALPA,
+	SYS_DSTOP,
+	SYS_DSTOP_PSR,
+#elif defined(CONFIG_SOC_EXYNOS5433)
+	SYS_AFTR,
+	SYS_STOP,
+	SYS_DSTOP,
+	SYS_DSTOP_PSR,
+	SYS_LPD,
+	SYS_LPA,
+	SYS_ALPA,
 #else
-#include <mach/exynos-powermode-smp.h>
+	SYS_AFTR,
+	SYS_LPA,
+	SYS_DSTOP,
 #endif
+	SYS_SLEEP,
+	NUM_SYS_POWERDOWN,
+};
+#define PMU_TABLE_END	NULL
 
-enum cp_mode {
-	CP_POWER_ON,
-	CP_RESET,
-	CP_POWER_OFF,
-	NUM_CP_MODE,
+enum cpu_type {
+	ARM,
+	KFC,
+	CPU_TYPE_MAX,
 };
 
-enum reset_mode {
-	CP_HW_RESET,
-	CP_SW_RESET,
-};
-
-/* clsuter type */
-enum cluster_type {
-	BIG,
-	LITTLE,
-	CLUSTER_TYPE_MAX,
-};
-
-
-/* cpu power operation */
-struct exynos_cpu_power_ops {
-	void (*power_up)(unsigned int cpu_id);
-	void (*power_down)(unsigned int cpu_id);
-	int (*power_state)(unsigned int cpu_id);
-};
-
-extern struct exynos_cpu_power_ops exynos_cpu;
-
-
-/* wakeup mask */
-extern void exynos_set_wakeupmask(enum sys_powerdown mode);
-extern void exynos_clear_wakeupmask(void);
-
-#ifdef CONFIG_PINCTRL_EXYNOS
-extern u64 exynos_get_eint_wake_mask(void);
-#else
-static inline u64 exynos_get_eint_wake_mask(void) { return 0xffffffffL; }
-#endif
-
-extern void exynos_show_eint_mask_registers(void);
-
-/* cpu sequencer control function */
-extern void exynos_cpu_sequencer_ctrl(bool enable);
-
-
-/* watch dog timer control */
 enum type_pmu_wdt_reset {
+	/* if pmu_wdt_reset is EXYNOS_SYS_WDTRESET */
 	PMU_WDT_RESET_TYPE0 = 0,
+	/* if pmu_wdt_reset is EXYNOS5410_SYS_WDTRESET, EXYNOS5422_SYS_WDTRESET/ */
 	PMU_WDT_RESET_TYPE1,
+	/* if pmu_wdt_reset is EXYNOS5430_SYS_WDTRESET_EGL */
+	PMU_WDT_RESET_TYPE2,
+	/* if pmu_wdt_reset is EXYNOS5430_SYS_WDTRESET_KFC */
+	PMU_WDT_RESET_TYPE3,
 };
 
-extern void exynos_pmu_wdt_control(bool on, unsigned int pmu_wdt_reset_type);
+extern unsigned long l2x0_regs_phys;
+struct exynos_pmu_conf {
+	void __iomem *reg;
+	unsigned int val[NUM_SYS_POWERDOWN];
+};
 
-#ifdef CONFIG_SOC_EXYNOS7580
-extern int exynos_cp_reset(void);
-extern int exynos_cp_release(void);
-extern int exynos_cp_active_clear(void);
-extern int exynos_clear_cp_reset(void);
-extern int exynos_get_cp_power_status(void);
-extern int exynos_set_cp_power_onoff(enum cp_mode mode);
-extern void exynos_sys_powerdown_conf_cp(enum cp_mode mode);
-extern void set_bts_cp(enum cp_mode mode);
-extern int exynos_pmu_cp_init(void);
+/* cpu boot mode flag */
+#define RESET			(1 << 0)
+#define SECONDARY_RESET		(1 << 1)
+#define HOTPLUG			(1 << 2)
+#define C2_STATE		(1 << 3)
+#define CORE_SWITCH		(1 << 4)
+#define WAIT_FOR_OB_L2FLUSH	(1 << 5)
+
+#define BOOT_MODE_MASK  0x1f
+
+extern void set_boot_flag(unsigned int cpu, unsigned int mode);
+extern void clear_boot_flag(unsigned int cpu, unsigned int mode);
+#ifndef CONFIG_CAL_SYS_PWRDOWN
+extern void exynos_sys_powerdown_conf(enum sys_powerdown mode);
 #endif
+extern void exynos_xxti_sys_powerdown(bool enable);
+extern void s3c_cpu_resume(void);
+extern void exynos_set_core_flag(void);
+extern void exynos_l2_common_pwr_ctrl(void);
+extern void exynos_enable_idle_clock_down(unsigned int cluster);
+extern void exynos_disable_idle_clock_down(unsigned int cluster);
+extern void exynos_lpi_mask_ctrl(bool on);
+extern void exynos_set_dummy_state(bool on);
+extern void exynos_pmu_wdt_control(bool on, unsigned int pmu_wdt_reset_type);
+extern void exynos_cpu_sequencer_ctrl(bool enable);
+#ifndef CONFIG_CAL_SYS_PWRDOWN
+extern void exynos_central_sequencer_ctrl(bool enable);
+#endif
+extern void exynos_eagle_asyncbridge_ignore_lpi(void);
 
-#endif /* __EXYNOS_PMU_H */
+#endif /* __ASM_ARCH_PMU_H */
