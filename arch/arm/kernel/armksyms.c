@@ -97,6 +97,15 @@ EXPORT_SYMBOL(__get_user_1);
 EXPORT_SYMBOL(__get_user_2);
 EXPORT_SYMBOL(__get_user_4);
 
+/*
+ * Backport: make the out-of-line default case of __get_user() linkable.
+ * arm32 has no 8-byte get_user(), but code that gets the size wrong (or is
+ * built for 64-bit and reused on 32-bit) still refers to the symbol, which
+ * upstream keeps file-local on purpose. KernelSU >= ee6f4c6d needs it for
+ * its 64-bit symbol lookup table.
+ */
+EXPORT_SYMBOL(__get_user_bad);
+
 EXPORT_SYMBOL(__put_user_1);
 EXPORT_SYMBOL(__put_user_2);
 EXPORT_SYMBOL(__put_user_4);
