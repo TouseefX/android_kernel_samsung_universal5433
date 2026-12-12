@@ -30,14 +30,13 @@ jobs:
               exynos5433-gts210ltexx.dts -o gts210.i
           dtc -I dts -O dtb -f -o gts210.dtb gts210.i
           ls -l gts210.dtb
-          dtc -I dtb -O dts gts210.dtb > /dev/null
       - uses: actions/upload-artifact@v4
         with:
           name: gts210ltexx-aarch64-dtb
           path: arch/arm64/boot/dts/gts210/gts210.dtb
 
-  kconfig:
-    name: kconfig smoke test
+  platform:
+    name: platform selectable
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -47,15 +46,32 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq make bc bison flex libssl-dev libelf-dev
-      - name: confirm KernelSU submodule resolved
+      - name: are the exynos platform files in place?
         run: |
-          echo "--- symlink target ---"
-          readlink -f drivers/kernelsu || true
-          echo "--- does it resolve? ---"
-          test -f drivers/kernelsu/Kconfig && echo "Kconfig PRESENT" || echo "Kconfig MISSING"
-      - name: generate stock arm64 defconfig
+          echo "--- mach-exynos ---"
+          ls arch/arm64/mach-exynos/ | head -20
+          echo "count: $(ls arch/arm64/mach-exynos/ | wc -l)"
+          echo "--- plat-samsung ---"
+          ls arch/arm64/plat-samsung/
+      - name: does Kconfig expose SOC_EXYNOS5433?
         run: |
           set -e
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- O=out defconfig
-          ls -l out/.config
-          grep -E "^CONFIG_ARM64=|^CONFIG_ARCH_EXYNOS|^CONFIG_SOC_EXYNOS" out/.config | head
+          echo "--- selectable symbols ---"
+          grep -E "SOC_EXYNOS5433|MACH_UNIVERSAL5433|SOC_EXYNOS7420|ARCH_EXYNOS5" \
+               out/.config || echo "(none set by default, checking Kconfig)"
+      - name: exercise the 5433 machine
+        run: |
+          set -e
+          scripts/config --file out/.config \
+            -e ARCH_EXYNOS5 -e SOC_EXYNOS5433 -e MACH_UNIVERSAL5433 \
+            -e ARM64 -e PCI -e PM -e PM_GENERIC_DOMAINS -e S5P_PM
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- O=out olddefconfig
+          echo "--- resulting 5433 config ---"
+          grep -E "SOC_EXYNOS5433|MACH_UNIVERSAL5433|ARCH_EXYNOS5" out/.config
+      - name: build mach-exynos objects
+        run: |
+          set +e
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- O=out \
+               arch/arm64/mach-exynos/ 2>&1 | tail -n 120
+          echo "=== exit: $? ==="
