@@ -12,6 +12,7 @@
  * the equivalent position in the flow, so the finisher lives here.
  */
 #include <linux/errno.h>
+#include <linux/ratelimit.h>
 #include <linux/of.h>
 #include <linux/types.h>
 #include <asm/cpu_ops.h>
@@ -49,8 +50,6 @@ __setup("exynos_smc.suspend=", exynos_smc_suspend_setup);
  */
 static noinline int exynos_smc_finisher(unsigned long arg)
 {
-	unsigned int cpuid = smp_processor_id();
-
 	/*
 	 * arg encodes what the caller wanted powered down. Keep the same
 	 * meaning the arm32 finisher used so cpuidle state data stays valid.
