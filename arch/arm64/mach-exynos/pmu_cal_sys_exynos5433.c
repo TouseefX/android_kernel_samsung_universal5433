@@ -11,6 +11,11 @@
 
 #ifdef CONFIG_CAL_SYS_PWRDOWN
 /* for OS */
+/* VMALLOC_START for the S3C_ADDR-based PMU constants. Must come before
+ * mach/map.h: plat/map-base.h cannot include pgtable.h itself without a
+ * circular include that would poison pgtable.h's guard. */
+#include <asm/pgtable.h>
+
 #include <mach/pmu_cal_sys.h>
 #else
 /* for firmware */
