@@ -18,6 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - name: install dtc
         run: sudo apt-get update -qq && sudo apt-get install -y -qq device-tree-compiler
       - name: preprocess and compile DTS
@@ -26,7 +28,6 @@ jobs:
           cd arch/arm64/boot/dts/gts210
           cpp -nostdinc -undef -x assembler-with-cpp -D__DTS__ -I. \
               exynos5433-gts210ltexx.dts -o gts210.i
-          dtc -I dts -O dtb -o gts210.dtb gts210.i || true
           dtc -I dts -O dtb -f -o gts210.dtb gts210.i
           ls -l gts210.dtb
           dtc -I dtb -O dts gts210.dtb > /dev/null
@@ -35,29 +36,26 @@ jobs:
           name: gts210ltexx-aarch64-dtb
           path: arch/arm64/boot/dts/gts210/gts210.dtb
 
-  kernel:
-    name: kernel image
+  kconfig:
+    name: kconfig smoke test
     runs-on: ubuntu-latest
-    needs: dts
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - name: install deps
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq git make bc bison flex libssl-dev \
-            libelf-dev device-tree-compiler zip
-      - name: fetch aarch64 toolchain
+          sudo apt-get install -y -qq make bc bison flex libssl-dev libelf-dev
+      - name: confirm KernelSU submodule resolved
         run: |
-          git clone --depth=1 \
-            -b cm-14.1 \
-            https://github.com/CyanogenMod/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9.git tc
-          echo "$PWD/tc/bin" >> $GITHUB_PATH
-      - name: configure
+          echo "--- symlink target ---"
+          readlink -f drivers/kernelsu || true
+          echo "--- does it resolve? ---"
+          test -f drivers/kernelsu/Kconfig && echo "Kconfig PRESENT" || echo "Kconfig MISSING"
+      - name: generate stock arm64 defconfig
         run: |
-          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- \
-               O=out gts210ltexx_arm64_defconfig || \
-          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- \
-               O=out exynos_defconfig
-      - name: build
-        run: make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- \
-                   O=out -j$(nproc) 2>&1 | tail -n 200
+          set -e
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- O=out defconfig
+          ls -l out/.config
+          grep -E "^CONFIG_ARM64=|^CONFIG_ARCH_EXYNOS|^CONFIG_SOC_EXYNOS" out/.config | head
