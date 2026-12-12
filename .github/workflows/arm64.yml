@@ -55,6 +55,9 @@ jobs:
           # COMPAT pulls ../../arm/kernel/opcodes.o (ARM32) into the AArch64 build;
           # KGDB needs KGDB_COMPILED_DBG_BRK_IMM which this tree never defines.
           scripts/config --file out/.config -d COMPAT -d KGDB -d KGDB_SERIAL_CONSOLE -d KDB
+          # CAL-SYS needs S3C_ADDR_BASE = VMALLOC_START+0xF6000000, which cannot be
+          # resolved from plat/map-base.h on arm64 (circular include). Excluded.
+          scripts/config --file out/.config -d CAL_SYS_PWRDOWN
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- O=out olddefconfig >/dev/null
           grep -E "^CONFIG_(SOC_EXYNOS5433|MACH_UNIVERSAL5433)=y" out/.config
 
