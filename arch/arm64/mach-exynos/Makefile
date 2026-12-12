@@ -30,3 +30,5 @@ endif
 obj-$(CONFIG_PM_RUNTIME)       += pm_domains.o
 
 obj-$(CONFIG_MACH_UNIVERSAL5433) += mach-universal5433.o
+
+obj-$(CONFIG_MACH_UNIVERSAL5433) += cpu-ops-smc.o
