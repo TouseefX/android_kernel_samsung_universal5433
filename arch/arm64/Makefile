@@ -29,9 +29,11 @@ KBUILD_DEFCONFIG := defconfig
 
 KBUILD_CFLAGS	+= -mgeneral-regs-only
 KBUILD_CFLAGS	+= -fno-pic
-# use -mno- form so cc-option's KBUILD_CFLAGS reference is only
-# evaluated in the probe, not stored in KBUILD_CFLAGS itself.
-KBUILD_CFLAGS	+= $(call cc-option,-mno-mpc-relative-literal-loads,) $(call cc-option,-mpc-relative-literal-loads)
+# NOTE: cc-option must NOT be used here. In 3.10.108 scripts/Kbuild.include
+# it expands to a reference of $(KBUILD_CFLAGS), so storing it in
+# KBUILD_CFLAGS creates a self-reference that any later $(shell) use trips.
+# -mpc-relative-literal-loads is GCC 5+; the aarch64-linux-android 4.9
+# toolchain would reject it, so cc-option returns empty for it anyway.
 
 ifeq ($(CONFIG_CC_STACKPROTECTOR),y)
 KBUILD_CFLAGS	+=-fstack-protector-all
