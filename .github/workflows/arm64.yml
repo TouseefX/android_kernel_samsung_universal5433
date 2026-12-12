@@ -15,79 +15,70 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { submodules: recursive }
-      - name: install dtc
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq device-tree-compiler
-      - name: compile DTS
-        run: |
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq device-tree-compiler
+      - run: |
           set -e
           cd arch/arm64/boot/dts/gts210
           cpp -nostdinc -undef -x assembler-with-cpp -D__DTS__ -I. \
               exynos5433-gts210ltexx.dts -o gts210.i
           dtc -I dts -O dtb -f -o gts210.dtb gts210.i
           ls -l gts210.dtb
-      - uses: actions/upload-artifact@v4
-        with:
-          name: gts210ltexx-aarch64-dtb
-          path: arch/arm64/boot/dts/gts210/gts210.dtb
 
-  platform:
-    name: platform + real objects
+  build:
+    name: arm64 arch build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with: { submodules: recursive }
-      - name: install deps
+      - name: deps
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq make bc bison flex libssl-dev libelf-dev git
-      - name: fetch aarch64 toolchain
+      - name: toolchain
         run: |
           git clone --depth=1 -b cm-14.1 \
             https://github.com/CyanogenMod/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9.git tc
           echo "$PWD/tc/bin" >> $GITHUB_PATH
-          ls tc/bin | grep -E 'gcc$' | head
-      - name: verify the toolchain actually runs
-        run: |
-          aarch64-linux-android-gcc --version | head -1
-          aarch64-linux-android-gcc -dumpmachine
-
-      - name: base defconfig
+      - name: configure 5433
         run: |
           set -e
-          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- O=out defconfig
-
-      - name: where do the 5433 symbols live
-        run: |
-          echo "=== ARCH_EXYNOS5 / SOC_EXYNOS5433 defined in mach-exynos/Kconfig ==="
-          grep -n "^config ARCH_EXYNOS5" -A8 arch/arm64/mach-exynos/Kconfig
-          grep -n "^config SOC_EXYNOS5433" -A10 arch/arm64/mach-exynos/Kconfig
-          echo
-          echo "=== is ARCH_EXYNOS (the parent) selectable at arm64? ==="
-          grep -n "^config ARCH_EXYNOS$" -A12 arch/arm64/Kconfig
-
-      - name: enable 5433 and confirm it STICKS
-        run: |
-          set -e
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- O=out defconfig >/dev/null
           scripts/config --file out/.config \
             -e ARCH_EXYNOS -e ARCH_EXYNOS5 -e SOC_EXYNOS5433 -e MACH_UNIVERSAL5433 \
             -e ARM64 -e USE_OF -e CLKSRC_OF -e PINCTRL -e PINCTRL_EXYNOS -e ARM_AMBA \
-            -e PM -e PM_GENERIC_DOMAINS -e S5P_PM -e COMMON_CLK
-          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- O=out olddefconfig
-          echo "=== resulting symbols (grep -E) ==="
-          for s in ARCH_EXYNOS ARCH_EXYNOS5 SOC_EXYNOS5433 MACH_UNIVERSAL5433; do
-            printf '%-24s ' "$s"
-            grep -E "^(CONFIG_)?$s=|^# (CONFIG_)?$s is not set" out/.config || echo "(absent)"
-          done
-          echo "=== hard gate ==="
-          grep -q "^CONFIG_SOC_EXYNOS5433=y" out/.config || { echo "SOC_EXYNOS5433 DID NOT STICK"; exit 1; }
-          grep -q "^CONFIG_MACH_UNIVERSAL5433=y" out/.config || { echo "MACH_UNIVERSAL5433 DID NOT STICK"; exit 1; }
-          echo "both symbols set"
-
-      - name: compile mach-exynos for real
+            -e PM -e PM_GENERIC_DOMAINS -e S5P_PM -e COMMON_CLK -e ARM_ARCH_TIMER \
+            -e SMP -e CPU_IDLE -e MULTI_IRQ_HANDLER -e GENERIC_CLOCKEVENTS
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- O=out olddefconfig >/dev/null
+          grep -E "^CONFIG_(SOC_EXYNOS5433|MACH_UNIVERSAL5433)=y" out/.config
+      - name: build arch/arm64 (real, no masking)
         run: |
-          set -e
+          set +e
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- O=out \
-               drivers/clk/samsung/ arch/arm64/mach-exynos/ 2>&1 | tail -n 80
-          echo "=== objects produced ==="
-          find out/arch/arm64/mach-exynos out/drivers/clk/samsung -name '*.o' 2>/dev/null | head -30
-          ls out/arch/arm64/mach-exynos/*.o 2>/dev/null | wc -l
+               -j$(nproc) arch/arm64/ > build.log 2>&1
+          echo "EXIT=$?"
+          echo "=== tail ==="
+          tail -n 40 build.log
+      - name: extract work order
+        if: always()
+        run: |
+          echo "################ FIRST ERRORS ################"
+          grep -nE "error:|Error [0-9]|fatal error|No such file" build.log | head -n 40
+          echo
+          echo "################ UNIQUE MISSING HEADERS ################"
+          grep -oE "fatal error: [^:]+: No such file or directory" build.log \
+            | sort | uniq -c | sort -rn | head -n 40
+          echo
+          echo "################ UNIQUE ERROR MESSAGES ################"
+          grep -E "error:" build.log | sed 's/.*error: //' | sort | uniq -c | sort -rn | head -n 30
+          echo
+          echo "################ FILES THAT FAILED ################"
+          grep -E "error:" build.log | cut -d: -f1 | sed 's|.*/||' | sort | uniq -c | sort -rn | head -n 30
+          echo
+          echo "################ COUNTS ################"
+          echo "total error lines: $(grep -c 'error:' build.log)"
+          echo "objects built:     $(find out -name '*.o' 2>/dev/null | wc -l)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arm64-build-log
+          path: build.log
