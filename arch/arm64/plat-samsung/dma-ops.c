@@ -18,7 +18,7 @@
 
 #include <mach/dma.h>
 
-static unsigned samsung_dmadev_request(enum dma_ch dma_ch,
+static void *samsung_dmadev_request(enum dma_ch dma_ch,
 				struct samsung_dma_req *param,
 				struct device *dev, char *ch_name)
 {
@@ -28,20 +28,19 @@ static unsigned samsung_dmadev_request(enum dma_ch dma_ch,
 	dma_cap_set(param->cap, mask);
 
 	if (dev->of_node)
-		return (unsigned)dma_request_slave_channel(dev, ch_name);
+		return dma_request_slave_channel(dev, ch_name);
 	else
-		return (unsigned)dma_request_channel(mask, pl330_filter,
-							(void *)dma_ch);
+		return dma_request_channel(mask, pl330_filter, (void *)dma_ch);
 }
 
-static int samsung_dmadev_release(unsigned ch, void *param)
+static int samsung_dmadev_release(void *ch, void *param)
 {
 	dma_release_channel((struct dma_chan *)ch);
 
 	return 0;
 }
 
-static int samsung_dmadev_config(unsigned ch,
+static int samsung_dmadev_config(void *ch,
 				struct samsung_dma_config *param)
 {
 	struct dma_chan *chan = (struct dma_chan *)ch;
@@ -75,7 +74,7 @@ static int samsung_dmadev_config(unsigned ch,
 	return 0;
 }
 
-static int samsung_dmadev_prepare(unsigned ch,
+static int samsung_dmadev_prepare(void *ch,
 			struct samsung_dma_prep *param)
 {
 	struct scatterlist sg;
@@ -116,20 +115,20 @@ static int samsung_dmadev_prepare(unsigned ch,
 	return 0;
 }
 
-static inline int samsung_dmadev_trigger(unsigned ch)
+static inline int samsung_dmadev_trigger(void *ch)
 {
 	dma_async_issue_pending((struct dma_chan *)ch);
 
 	return 0;
 }
 
-static inline int samsung_dmadev_getposition(unsigned ch,
+static inline int samsung_dmadev_getposition(void *ch,
 		dma_addr_t *src, dma_addr_t *dst)
 {
 	return pl330_dma_getposition((struct dma_chan *)ch, src, dst);
 }
 
-static inline int samsung_dmadev_flush(unsigned ch)
+static inline int samsung_dmadev_flush(void *ch)
 {
 	return dmaengine_terminate_all((struct dma_chan *)ch);
 }

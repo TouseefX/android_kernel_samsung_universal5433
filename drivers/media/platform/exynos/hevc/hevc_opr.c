@@ -576,13 +576,13 @@ int hevc_set_dec_frame_buffer(struct hevc_ctx *ctx)
 		align_gap = buf_addr1 - align_gap;
 		buf_size1 -= align_gap;
 
-		hevc_debug(2, "\tBuf1: %x, size: %d\n", buf_addr1, buf_size1);
+		hevc_debug(2, "\tBuf1: %x, size: %zu\n", buf_addr1, buf_size1);
 		WRITEL(buf_addr1, HEVC_D_MV_BUFFER0 + i * 4);
 		buf_addr1 += frame_size_mv;
 		buf_size1 -= frame_size_mv;
 	}
 
-	hevc_debug(2, "Buf1: %u, buf_size1: %d (frames %d)\n",
+	hevc_debug(2, "Buf1: %u, buf_size1: %zu (frames %d)\n",
 			buf_addr1, buf_size1, dec->total_dpb_count);
 	if (buf_size1 < 0) {
 		hevc_debug(2, "Not enough memory has been allocated.\n");

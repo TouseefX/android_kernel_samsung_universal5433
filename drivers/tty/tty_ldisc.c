@@ -340,14 +340,22 @@ static bool tty_ldisc_waitqueue_valid(wait_queue_head_t *q)
 	head = &q->task_list;
 	next = head->next;
 
-	if((u32)next < PAGE_OFFSET || (u32)next > (u32)high_memory) {
-		WARN(1, "next ptr invalid 0x%08X\n", (u32)next);
+	/*
+	 * NOTE(arm64): these comparisons truncated both sides to u32.  Against
+	 * PAGE_OFFSET, which is far above 4 GiB on arm64, every pointer looked
+	 * "invalid" -- the check fired on every call instead of catching a
+	 * corrupted list.  Use the native pointer width and print with %p.
+	 */
+	if ((unsigned long)next < PAGE_OFFSET ||
+	    (unsigned long)next > (unsigned long)high_memory) {
+		WARN(1, "next ptr invalid 0x%lx\n", (unsigned long)next);
 		return false;
 	}
 
 	if(next->prev != head) {
-		WARN(1, "next ptr:0x%08X, next->prev:0x%08X not matched head:0x%08X\n",
-			(u32)next, (u32)next->prev, (u32)head);
+		WARN(1, "next ptr:0x%lx, next->prev:0x%lx not matched head:0x%lx\n",
+			(unsigned long)next, (unsigned long)next->prev,
+			(unsigned long)head);
 		return false;
 	}
 	else

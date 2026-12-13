@@ -446,7 +446,7 @@ static void show_fault_information(struct sysmmu_drvdata *drvdata,
 	pgtable <<= PAGE_SHIFT;
 
 	pr_crit("----------------------------------------------------------\n");
-	pr_crit("%s %s %s at %#010lx by %s (page table @ %#010x)\n",
+	pr_crit("%s %s %s at %#010lx by %s (page table @ %#010llx)\n",
 		dev_name(drvdata->sysmmu),
 		(flags & IOMMU_FAULT_WRITE) ? "WRITE" : "READ",
 		sysmmu_fault_name[fault_id], fault_addr,
@@ -464,7 +464,7 @@ static void show_fault_information(struct sysmmu_drvdata *drvdata,
 	pr_crit("AxID: %#x, AxLEN: %#x\n", info & 0xFFFF, (info >> 16) & 0xF);
 
 	if (pgtable != drvdata->pgtable)
-		pr_crit("Page table base of driver: %#010x\n",
+		pr_crit("Page table base of driver: %#010llx\n",
 			drvdata->pgtable);
 
 	if (fault_id == SYSMMU_FAULT_PTW_ACCESS)

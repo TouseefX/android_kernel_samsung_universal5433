@@ -5424,7 +5424,7 @@ void print_bh(struct super_block *sb, struct buffer_head *bh
 {
 	if (bh) {
 		printk(KERN_ERR " print_bh: bh %p,"
-				" bh->b_size %u, bh->b_data %p\n",
+				" bh->b_size %zu, bh->b_data %p\n",
 				(void *) bh, bh->b_size, (void *) bh->b_data);
 		print_block_data(sb, bh->b_blocknr, bh->b_data, start, len);
 	}

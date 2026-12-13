@@ -89,7 +89,7 @@ int hevc_alloc_firmware(struct hevc_dev *dev)
 
 	dev->port_b = hevc_bitproc_phys;
 
-	hevc_info("Port A: %08x Port B: %08x (FW: %08x size: %08x)\n",
+	hevc_info("Port A: %08x Port B: %08x (FW: %08zx size: %08zx)\n",
 			dev->port_a, dev->port_b,
 			hevc_bitproc_phys,
 			firmware_size);

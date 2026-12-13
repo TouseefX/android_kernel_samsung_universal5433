@@ -1169,7 +1169,7 @@ int gsc_prepare_addr(struct gsc_ctx *ctx, struct vb2_buffer *vb,
 		addr->cr = t_cb;
 	}
 
-	gsc_dbg("ADDR: y= 0x%X  cb= 0x%X cr= 0x%X ret= %d",
+	gsc_dbg("ADDR: y= 0x%llX  cb= 0x%llX cr= 0x%llX ret= %d",
 		addr->y, addr->cb, addr->cr, ret);
 
 	return ret;

@@ -1580,7 +1580,7 @@ static unsigned int s3c_fb_map_ion_handle(struct s3c_fb *sfb,
 	dma->dma_addr = ion_iovmm_map(dma->attachment, 0,
 			dma->dma_buf->size, DMA_TO_DEVICE, win_no);
 	if (!dma->dma_addr || IS_ERR_VALUE(dma->dma_addr)) {
-		dev_err(sfb->dev, "iovmm_map() failed: %d\n", dma->dma_addr);
+		dev_err(sfb->dev, "iovmm_map() failed: %lld\n", dma->dma_addr);
 		goto err_iovmm_map;
 	}
 #else
@@ -1964,7 +1964,7 @@ static int s3c_fb_set_win_buffer(struct s3c_fb *sfb, struct s3c_fb_win *win,
 
 	window_size = win_config->stride * (win_config->h);
 	if (win_config->offset + window_size - (win_config->offset%win_config->stride) > buf_size) {
-		dev_err(sfb->dev, "window goes past end of buffer (width = %u, height = %u, stride = %u, offset = %u, buf_size = %u)\n",
+		dev_err(sfb->dev, "window goes past end of buffer (width = %u, height = %u, stride = %u, offset = %u, buf_size = %zu)\n",
 				win_config->w, win_config->h,
 				win_config->stride, win_config->offset,
 				buf_size);

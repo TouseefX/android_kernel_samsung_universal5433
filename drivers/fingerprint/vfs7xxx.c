@@ -224,7 +224,7 @@ static inline ssize_t vfsspi_writeSync(struct vfsspi_device_data *vfsspi_device,
 	spi_message_init(&m);
 	memset(&t, 0, sizeof(t));
 	if (len != (unsigned int)len)
-		pr_info("%s vfsspi_writeSync len casting is failed. t.len=%d, len=%d",
+		pr_info("%s vfsspi_writeSync len casting is failed. t.len=%zu, len=%d",
 			__func__, len, (unsigned int)len);
 
 	t.rx_buf = vfsspi_device->null_buffer;
@@ -255,7 +255,7 @@ static inline ssize_t vfsspi_readSync(struct vfsspi_device_data *vfsspi_device,
 	spi_message_init(&m);
 	memset(&t, 0x0, sizeof(t));
 	if (len != (unsigned int)len)
-		pr_info("%s vfsspi_readSync len casting is failed. t.len=%d, len=%d",
+		pr_info("%s vfsspi_readSync len casting is failed. t.len=%zu, len=%d",
 			__func__, len, (unsigned int)len);
 
 	memset(vfsspi_device->null_buffer, 0x0, len);
@@ -271,7 +271,7 @@ static inline ssize_t vfsspi_readSync(struct vfsspi_device_data *vfsspi_device,
 	if (status == 0)
 		status = len;
 
-	pr_debug("%s vfsspi_readSync,length=%d\n", __func__,  len);
+	pr_debug("%s vfsspi_readSync,length=%zu\n", __func__,  len);
 
 	return status;
 }

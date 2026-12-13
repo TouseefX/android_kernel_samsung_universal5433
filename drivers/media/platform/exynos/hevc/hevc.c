@@ -809,7 +809,7 @@ static void hevc_handle_ref_frame(struct hevc_ctx *ctx)
 		dec->ref_queue_cnt++;
 	} else {
 		hevc_debug(2, "Can't find buffer for addr = 0x%x\n", dec_addr);
-		hevc_debug(2, "Expected addr = 0x%x, used = %d\n",
+		hevc_debug(2, "Expected addr = 0x%x, used = %lld\n",
 						buf_addr, dec_buf->used);
 	}
 }

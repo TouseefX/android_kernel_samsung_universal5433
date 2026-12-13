@@ -431,8 +431,22 @@ static int gotoAllCpu(void)
 
 int tzic_get_tamper_flag(void)
 {
-	uint32_t arg;
-	exynos_smc_read_oemflag(0x80010001, &arg);
+	uint32_t arg = 0;
+	int ret;
+
+	/*
+	 * NOTE(arm64): arg was left uninitialised and the return value of
+	 * exynos_smc_read_oemflag() was ignored.  That helper only writes *val
+	 * on success (see its body above) and returns -1 when the SMC fails, so
+	 * a failed query reported whatever was on the stack -- for the Knox
+	 * tamper flag, which userspace uses to decide whether the device has
+	 * been tampered with.  Initialise, and report a failure as an error
+	 * instead of inventing a value.
+	 */
+	ret = exynos_smc_read_oemflag(0x80010001, &arg);
+	if (ret)
+		return ret;
+
 	return arg;
 }
 EXPORT_SYMBOL(tzic_get_tamper_flag);

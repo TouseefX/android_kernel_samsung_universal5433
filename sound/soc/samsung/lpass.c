@@ -928,7 +928,7 @@ static int lpass_probe(struct platform_device *pdev)
 		dev_err(dev, "SFR ioremap failed\n");
 		return -ENOMEM;
 	}
-	pr_debug("%s: regs_base = %08X (%08X bytes)\n",
+	pr_debug("%s: regs_base = %08llX (%08llX bytes)\n",
 		__func__, res->start, resource_size(res));
 
 	res = platform_get_resource(pdev, IORESOURCE_MEM, 1);
@@ -943,7 +943,7 @@ static int lpass_probe(struct platform_device *pdev)
 		return -ENOMEM;
 	}
 	lpass.mem_size = resource_size(res);
-	pr_debug("%s: sram_base = %08X (%08X bytes)\n",
+	pr_debug("%s: sram_base = %08llX (%08llX bytes)\n",
 		__func__, res->start, resource_size(res));
 
 	if (lpass.ver >= LPASS_VER_370200) {
@@ -958,7 +958,7 @@ static int lpass_probe(struct platform_device *pdev)
 			dev_err(dev, "SFR ioremap failed\n");
 			return -ENOMEM;
 		}
-		pr_debug("%s: regs-s_base = %08X (%08X bytes)\n",
+		pr_debug("%s: regs-s_base = %08llX (%08llX bytes)\n",
 			__func__, res->start, resource_size(res));
 	} else {
 		lpass.regs_s = lpass.regs;

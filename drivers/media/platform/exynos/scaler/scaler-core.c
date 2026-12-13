@@ -907,7 +907,7 @@ static bool initialize_initermediate_frame(struct sc_ctx *ctx)
 					frame->addr.ysize, DMA_TO_DEVICE, 0);
 		if (IS_ERR_VALUE(ctx->i_frame->src_addr.y)) {
 			dev_err(sc->dev,
-				"Failed to allocate iova of y (err %d)",
+				"Failed to allocate iova of y (err %lld)",
 				ctx->i_frame->src_addr.y);
 			ctx->i_frame->src_addr.y = 0;
 			goto err_ion_alloc;
@@ -917,7 +917,7 @@ static bool initialize_initermediate_frame(struct sc_ctx *ctx)
 					frame->addr.ysize, DMA_FROM_DEVICE, 0);
 		if (IS_ERR_VALUE(ctx->i_frame->dst_addr.y)) {
 			dev_err(sc->dev,
-				"Failed to allocate iova of y (err %d)",
+				"Failed to allocate iova of y (err %lld)",
 				ctx->i_frame->dst_addr.y);
 			ctx->i_frame->dst_addr.y = 0;
 			goto err_ion_alloc;
@@ -950,7 +950,7 @@ static bool initialize_initermediate_frame(struct sc_ctx *ctx)
 					frame->addr.cbsize, DMA_TO_DEVICE, 1);
 		if (IS_ERR_VALUE(ctx->i_frame->src_addr.cb)) {
 			dev_err(sc->dev,
-				"Failed to allocate iova of cb (err %d)",
+				"Failed to allocate iova of cb (err %lld)",
 				ctx->i_frame->src_addr.cb);
 			ctx->i_frame->src_addr.cb = 0;
 			goto err_ion_alloc;
@@ -960,7 +960,7 @@ static bool initialize_initermediate_frame(struct sc_ctx *ctx)
 					frame->addr.cbsize, DMA_FROM_DEVICE, 1);
 		if (IS_ERR_VALUE(ctx->i_frame->dst_addr.cb)) {
 			dev_err(sc->dev,
-				"Failed to allocate iova of cb (err %d)",
+				"Failed to allocate iova of cb (err %lld)",
 				ctx->i_frame->dst_addr.cb);
 			ctx->i_frame->dst_addr.cb = 0;
 			goto err_ion_alloc;
@@ -993,7 +993,7 @@ static bool initialize_initermediate_frame(struct sc_ctx *ctx)
 					frame->addr.crsize, DMA_TO_DEVICE, 2);
 		if (IS_ERR_VALUE(ctx->i_frame->src_addr.cr)) {
 			dev_err(sc->dev,
-				"Failed to allocate iova of cr (err %d)",
+				"Failed to allocate iova of cr (err %lld)",
 				ctx->i_frame->src_addr.cr);
 			ctx->i_frame->src_addr.cr = 0;
 			goto err_ion_alloc;
@@ -1003,7 +1003,7 @@ static bool initialize_initermediate_frame(struct sc_ctx *ctx)
 					frame->addr.crsize, DMA_FROM_DEVICE, 2);
 		if (IS_ERR_VALUE(ctx->i_frame->dst_addr.cr)) {
 			dev_err(sc->dev,
-				"Failed to allocate iova of cr (err %d)",
+				"Failed to allocate iova of cr (err %lld)",
 				ctx->i_frame->dst_addr.cr);
 			ctx->i_frame->dst_addr.cr = 0;
 			goto err_ion_alloc;

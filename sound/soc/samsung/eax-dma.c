@@ -234,7 +234,7 @@ static void eax_adma_hw_params(void)
 	di.dma_pos = di.dma_start;
 	di.dma_end = di.dma_start + di.dma_period * DMA_PERIOD_CNT;
 
-	pr_info("EAXDMA:DmaAddr=@%x Total=%d PrdSz=%d #Prds=%d dma_area=0x%x\n",
+	pr_info("EAXDMA:DmaAddr=@%llx Total=%lld PrdSz=%d #Prds=%d dma_area=0x%x\n",
 		di.dma_start, di.dma_end - di.dma_start, di.dma_period,
 		DMA_PERIOD_CNT, (unsigned int)di.dma_buf);
 out:
@@ -357,7 +357,7 @@ static int eax_dma_hw_params(struct snd_pcm_substream *substream,
 	prtd->dma_mono = (short *)prtd->dma_buf;
 	spin_unlock_irq(&prtd->lock);
 
-	pr_info("EAX:%s:DmaAddr=@%x Total=%d PrdSz=%d #Prds=%d area=0x%x\n",
+	pr_info("EAX:%s:DmaAddr=@%llx Total=%zu PrdSz=%d #Prds=%d area=0x%x\n",
 		(substream->stream == SNDRV_PCM_STREAM_PLAYBACK) ? "P" : "C",
 		prtd->dma_start, runtime->dma_bytes,
 		params_period_bytes(params), params_periods(params),

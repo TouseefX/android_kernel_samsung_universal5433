@@ -128,7 +128,7 @@ static int fimg2d_check_address_range(unsigned long addr, size_t size)
 		if (vma == NULL) {
 			ret = -EFAULT;
 		} else if (vma->vm_end < (addr + size)) {
-			fimg2d_err("addr : %#lx, size : %#x - out of vma[%#lx, %#lx] range\n",
+			fimg2d_err("addr : %#lx, size : %#x - out of vma[%#zx, %#lx] range\n",
 					addr, size, vma->vm_start, vma->vm_end);
 			ret =  -EFAULT;
 		}

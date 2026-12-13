@@ -39,17 +39,27 @@ struct samsung_dma_config {
 	dma_addr_t fifo;
 };
 
+/*
+ * NOTE(arm64): every channel handle here is a struct dma_chan * that callers
+ * pass straight back into these hooks (see samsung_dmadev_* in
+ * arch/arm64/plat-samsung/dma-ops.c, which round-trips it through
+ * (struct dma_chan *)ch).  On arm32 an unsigned was wide enough; on arm64 it
+ * truncates the pointer to 32 bits, which faults on the very first DMA
+ * operation.  void * keeps the handle intact and matches what the callers
+ * already store (spi-s3c64xx.c even tests it against NULL).
+ * The arm32 tree is untouched; this header exists only under arch/arm64.
+ */
 struct samsung_dma_ops {
-	unsigned (*request)(enum dma_ch ch, struct samsung_dma_req *param,
+	void *(*request)(enum dma_ch ch, struct samsung_dma_req *param,
 				struct device *dev, char *ch_name);
-	int (*release)(unsigned ch, void *param);
-	int (*config)(unsigned ch, struct samsung_dma_config *param);
-	int (*prepare)(unsigned ch, struct samsung_dma_prep *param);
-	int (*trigger)(unsigned ch);
-	int (*started)(unsigned ch);
-	int (*getposition)(unsigned ch, dma_addr_t *src, dma_addr_t *dst);
-	int (*flush)(unsigned ch);
-	int (*stop)(unsigned ch);
+	int (*release)(void *ch, void *param);
+	int (*config)(void *ch, struct samsung_dma_config *param);
+	int (*prepare)(void *ch, struct samsung_dma_prep *param);
+	int (*trigger)(void *ch);
+	int (*started)(void *ch);
+	int (*getposition)(void *ch, dma_addr_t *src, dma_addr_t *dst);
+	int (*flush)(void *ch);
+	int (*stop)(void *ch);
 };
 
 extern void *samsung_dmadev_get_ops(void);

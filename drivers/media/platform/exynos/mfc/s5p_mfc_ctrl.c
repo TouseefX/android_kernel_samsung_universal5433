@@ -96,7 +96,7 @@ int s5p_mfc_alloc_firmware(struct s5p_mfc_dev *dev)
 	dev->port_a = dev->fw_info.ofs;
 	dev->port_b = dev->fw_info.ofs;
 
-	mfc_debug(2, "Port A: %08x Port B: %08x (FW: %08lx size: %08x)\n",
+	mfc_debug(2, "Port A: %08zx Port B: %08x (FW: %08lx size: %08x)\n",
 			dev->port_a, dev->port_b,
 			dev->fw_info.ofs,
 			firmware_size);
@@ -163,7 +163,7 @@ int s5p_mfc_load_firmware(struct s5p_mfc_dev *dev)
 		return -EINVAL;
 	}
 
-	mfc_debug(2, "Ret of request_firmware: %d Size: %d\n", err, fw_blob->size);
+	mfc_debug(2, "Ret of request_firmware: %zu Size: %d\n", err, fw_blob->size);
 
 	if (fw_blob->size > firmware_size) {
 		mfc_err_dev("MFC firmware is too big to be loaded.\n");
@@ -322,7 +322,7 @@ void s5p_mfc_init_memctrl(struct s5p_mfc_dev *dev,
 		/* channelB, port1 */
 		s5p_mfc_write_reg(dev, dev->port_b, S5P_FIMV_MC_DRAMBASE_ADR_B);
 
-		mfc_debug(2, "Port A: %08x, Port B: %08x\n", dev->port_a, dev->port_b);
+		mfc_debug(2, "Port A: %08zx, Port B: %08x\n", dev->port_a, dev->port_b);
 	}
 }
 

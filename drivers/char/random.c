@@ -1267,6 +1267,15 @@ _random_read(int nonblock, char __user *buf, size_t nbytes)
 		break;		/* This break makes the device work */
 				/* like a named pipe */
 	}
+
+	/*
+	 * NOTE(arm64): this function had no return statement at all, so it fell
+	 * off the end of a non-void function -- undefined behaviour.  On AArch64
+	 * the caller simply read garbage from x0, which made /dev/random and
+	 * getrandom() return a nonsense length (or an uninitialised "error").
+	 * The bug predates the arm64 port and affects arm32 too.
+	 */
+	return retval ? retval : count;
 }
 
 static ssize_t

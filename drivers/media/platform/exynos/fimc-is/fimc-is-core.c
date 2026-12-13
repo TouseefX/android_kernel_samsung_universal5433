@@ -216,38 +216,38 @@ static int fimc_is_ishcain_initmem(struct fimc_is_core *this)
 
 	offset = FW_SHARED_OFFSET;
 	this->minfo.dvaddr_fshared = this->minfo.dvaddr + offset;
-	this->minfo.kvaddr_fshared = this->minfo.kvaddr + offset;
+	this->minfo.kvaddr_fshared = (u8 *)this->minfo.kvaddr + offset;
 
 	offset = FIMC_IS_A5_MEM_SIZE - FIMC_IS_REGION_SIZE;
 	this->minfo.dvaddr_region = this->minfo.dvaddr + offset;
-	this->minfo.kvaddr_region = this->minfo.kvaddr + offset;
+	this->minfo.kvaddr_region = (u8 *)this->minfo.kvaddr + offset;
 
 	offset = FIMC_IS_A5_MEM_SIZE;
 #ifdef ENABLE_ODC
 	this->minfo.dvaddr_odc = this->minfo.dvaddr + offset;
-	this->minfo.kvaddr_odc = this->minfo.kvaddr + offset;
+	this->minfo.kvaddr_odc = (u8 *)this->minfo.kvaddr + offset;
 	offset += (SIZE_ODC_INTERNAL_BUF * NUM_ODC_INTERNAL_BUF);
 #else
 	this->minfo.dvaddr_odc = 0;
-	this->minfo.kvaddr_odc = 0;
+	this->minfo.kvaddr_odc = NULL;
 #endif
 
 #ifdef ENABLE_VDIS
 	this->minfo.dvaddr_dis = this->minfo.dvaddr + offset;
-	this->minfo.kvaddr_dis = this->minfo.kvaddr + offset;
+	this->minfo.kvaddr_dis = (u8 *)this->minfo.kvaddr + offset;
 	offset += (SIZE_DIS_INTERNAL_BUF * NUM_DIS_INTERNAL_BUF);
 #else
 	this->minfo.dvaddr_dis = 0;
-	this->minfo.kvaddr_dis = 0;
+	this->minfo.kvaddr_dis = NULL;
 #endif
 
 #ifdef ENABLE_TDNR
 	this->minfo.dvaddr_3dnr = this->minfo.dvaddr + offset;
-	this->minfo.kvaddr_3dnr = this->minfo.kvaddr + offset;
+	this->minfo.kvaddr_3dnr = (u8 *)this->minfo.kvaddr + offset;
 	offset += (SIZE_DNR_INTERNAL_BUF * NUM_DNR_INTERNAL_BUF);
 #else
 	this->minfo.dvaddr_3dnr = 0;
-	this->minfo.kvaddr_3dnr = 0;
+	this->minfo.kvaddr_3dnr = NULL;
 #endif
 
 	dbg_core("fimc_is_init_mem done\n");
@@ -1405,7 +1405,7 @@ static int fimc_is_resume(struct device *dev)
 static void fimc_is_print_minfo(struct fimc_is_minfo *minfo)
 {
 	if (minfo) {
-		err("dvaddr : 0x%08x, size : %d", minfo->dvaddr, minfo->size);
+		err("dvaddr : 0x%08x, size : %zu", minfo->dvaddr, minfo->size);
 		err("dvaddr_debug  : 0x%08x, dvaddr_region : 0x%08x", minfo->dvaddr_debug, minfo->dvaddr_region);
 		err("dvaddr_shared : 0x%08x, dvaddr_odc    : 0x%08x", minfo->dvaddr_shared, minfo->dvaddr_odc);
 		err("dvaddr_dis    : 0x%08x, dvaddr_3dnr   : 0x%08x", minfo->dvaddr_dis, minfo->dvaddr_3dnr);

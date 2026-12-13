@@ -470,7 +470,7 @@ static int vb2_ion_map_dmabuf(void *mem_priv, int plane)
 		buf->cookie.ioaddr = ion_iovmm_map(buf->attachment, 0,
 					buf->size, buf->direction, plane);
 		if (IS_ERR_VALUE(buf->cookie.ioaddr)) {
-			pr_err("buf->cookie.ioaddr is error: %d\n",
+			pr_err("buf->cookie.ioaddr is error: %lld\n",
 					buf->cookie.ioaddr);
 			mutex_unlock(&ctx->lock);
 			dma_buf_unmap_attachment(buf->attachment,
@@ -535,7 +535,7 @@ static void *vb2_ion_attach_dmabuf(void *alloc_ctx, struct dma_buf *dbuf,
 	struct dma_buf_attachment *attachment;
 
 	if (dbuf->size < size) {
-		WARN(1, "dbuf->size(%d) is smaller than size(%ld)\n",
+		WARN(1, "dbuf->size(%d) is smaller than size(%zu)\n",
 				dbuf->size, size);
 		return ERR_PTR(-EFAULT);
 	}
@@ -1006,7 +1006,7 @@ void vb2_ion_sync_for_device(void *cookie, off_t offset, size_t size,
 					struct vb2_ion_buf, cookie);
 
 	dev_dbg(buf->ctx->dev, "syncing for device, dmabuf: %p, kva: %p, "
-		"size: %d, dir: %d\n", buf->dma_buf, buf->kva, size, dir);
+		"size: %zu, dir: %d\n", buf->dma_buf, buf->kva, size, dir);
 
 	if (buf->kva) {
 		if ((offset + size) > buf->size)
@@ -1031,7 +1031,7 @@ void vb2_ion_sync_for_cpu(void *cookie, off_t offset, size_t size,
 					struct vb2_ion_buf, cookie);
 
 	dev_dbg(buf->ctx->dev, "syncing for cpu, dmabuf: %p, kva: %p, "
-		"size: %d, dir: %d\n", buf->dma_buf, buf->kva, size, dir);
+		"size: %zu, dir: %d\n", buf->dma_buf, buf->kva, size, dir);
 
 	if (buf->kva) {
 		if ((offset + size) > buf->size)

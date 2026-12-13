@@ -161,7 +161,7 @@ static int isfw_debug_read(struct file *file, char __user *user_buf,
 	vb2_ion_sync_for_device(imemory->fw_cookie, DEBUG_OFFSET,
 		DEBUG_CNT, DMA_FROM_DEVICE);
 
-	debug_cnt = *((int *)(imemory->kvaddr + DEBUGCTL_OFFSET)) - DEBUG_OFFSET;
+	debug_cnt = *((int *)((u8 *)imemory->kvaddr + DEBUGCTL_OFFSET)) - DEBUG_OFFSET;
 	backup_cnt = core->debug_cnt;
 
 	if (core->debug_cnt > debug_cnt) {
@@ -175,7 +175,7 @@ static int isfw_debug_read(struct file *file, char __user *user_buf,
 	buf_count = buf_len;
 
 	if (buf_count && count1) {
-		debug = (char *)(imemory->kvaddr + DEBUG_OFFSET + core->debug_cnt);
+		debug = (char *)((u8 *)imemory->kvaddr + DEBUG_OFFSET + core->debug_cnt);
 
 		if (count1 > buf_count)
 			count1 = buf_count;
@@ -187,7 +187,7 @@ static int isfw_debug_read(struct file *file, char __user *user_buf,
 	}
 
 	if (buf_count && count2) {
-		debug = (char *)(imemory->kvaddr + DEBUG_OFFSET);
+		debug = (char *)((u8 *)imemory->kvaddr + DEBUG_OFFSET);
 
 		if (count2 > buf_count)
 			count2 = buf_count;
@@ -198,7 +198,7 @@ static int isfw_debug_read(struct file *file, char __user *user_buf,
 		core->debug_cnt = count2;
 	}
 
-	info("FW_READ : Origin(%d), New(%d) - Length(%d)\n",
+	info("FW_READ : Origin(%zu), New(%d) - Length(%zu)\n",
 		backup_cnt,
 		core->debug_cnt,
 		(buf_len - buf_count));
@@ -877,7 +877,7 @@ static int fimc_is_ischain_loadfirm(struct fimc_is_device_ischain *device)
 		goto out;
 	}
 
-	memcpy((void *)device->imemory.kvaddr, (void *)buf, fsize);
+	memcpy(device->imemory.kvaddr, buf, fsize);
 	fimc_is_ischain_cache_flush(device, 0, fsize + 1);
 	fimc_is_ischain_version(device, fw_name, buf, fsize);
 
@@ -910,7 +910,7 @@ request_fw:
 			goto out;
 		}
 
-		memcpy((void *)device->imemory.kvaddr, fw_blob->data,
+		memcpy(device->imemory.kvaddr, fw_blob->data,
 			fw_blob->size);
 		fimc_is_ischain_cache_flush(device, 0, fw_blob->size + 1);
 		fimc_is_ischain_version(device, fw_name, fw_blob->data,
@@ -1111,8 +1111,8 @@ static int fimc_is_ischain_loadsetf(struct fimc_is_device_ischain *device,
 		goto out;
 	}
 
-	address = (void *)(device->imemory.kvaddr + load_addr);
-	memcpy((void *)address, (void *)buf, fsize);
+	address = (u8 *)device->imemory.kvaddr + load_addr;
+	memcpy(address, buf, fsize);
 	fimc_is_ischain_cache_flush(device, load_addr, fsize + 1);
 	fimc_is_ischain_version(device, setfile_name, buf, fsize);
 
@@ -1148,7 +1148,7 @@ request_fw:
 			goto out;
 		}
 
-		address = (void *)(device->imemory.kvaddr + load_addr);
+		address = (u8 *)device->imemory.kvaddr + load_addr;
 		memcpy(address, fw_blob->data, fw_blob->size);
 		fimc_is_ischain_cache_flush(device, load_addr, fw_blob->size + 1);
 		fimc_is_ischain_version(device, setfile_name, fw_blob->data,
@@ -1233,7 +1233,7 @@ static int fimc_is_ischain_loadcalb_eeprom(struct fimc_is_device_ischain *device
 			fimc_is_sec_get_cal_buf(&cal_buf);
 		}
 
-		cal_ptr = (char *)(device->imemory.kvaddr + start_addr);
+		cal_ptr = (char *)((u8 *)device->imemory.kvaddr + start_addr);
 
 		info("CAL DATA : MAP ver : %c%c%c%c\n", cal_buf[0x30], cal_buf[0x31],
 			cal_buf[0x32], cal_buf[0x33]);
@@ -1298,7 +1298,7 @@ static int fimc_is_ischain_loadcalb(struct fimc_is_device_ischain *device,
 		return 0;
 	}
 
-	cal_ptr = (char *)(device->imemory.kvaddr + FIMC_IS_CAL_START_ADDR);
+	cal_ptr = (char *)((u8 *)device->imemory.kvaddr + FIMC_IS_CAL_START_ADDR);
 
 	fimc_is_sec_get_sysfs_finfo(&sysfs_finfo);
 	fimc_is_sec_get_cal_buf(&cal_buf);
@@ -1583,7 +1583,14 @@ static int fimc_is_itf_s_param(struct fimc_is_device_ischain *device,
 {
 	int ret = 0;
 	u32 flag, index;
-	u32 dst_base, src_base;
+	/*
+	 * NOTE(arm64): these were u32, holding the addresses of the two parameter
+	 * blocks.  On arm64 a kernel pointer does not fit in 32 bits, so every
+	 * memcpy below went to a truncated address -- and it is a memcpy, not a
+	 * read, so this corrupted whatever the truncated address landed on.
+	 * Keep them as pointers and do the byte arithmetic on unsigned char *.
+	 */
+	u32 *dst_base, *src_base;
 
 	BUG_ON(!device);
 
@@ -1593,14 +1600,14 @@ static int fimc_is_itf_s_param(struct fimc_is_device_ischain *device,
 			BUG();
 		}
 
-		dst_base = (u32)&device->is_region->parameter;
-		src_base = (u32)frame->shot->ctl.entry.parameter;
+		dst_base = device->is_region->parameter;
+		src_base = frame->shot->ctl.entry.parameter;
 
 		for (index = 0; lindex && (index < 32); index++) {
 			flag = 1 << index;
 			if (lindex & flag) {
-				memcpy((u32 *)(dst_base + (index * PARAMETER_MAX_SIZE)),
-					(u32 *)(src_base + (index * PARAMETER_MAX_SIZE)),
+				memcpy((u8 *)dst_base + (index * PARAMETER_MAX_SIZE),
+					(u8 *)src_base + (index * PARAMETER_MAX_SIZE),
 					PARAMETER_MAX_SIZE);
 				lindex &= ~flag;
 			}
@@ -1609,8 +1616,8 @@ static int fimc_is_itf_s_param(struct fimc_is_device_ischain *device,
 		for (index = 0; hindex && (index < 32); index++) {
 			flag = 1 << index;
 			if (hindex & flag) {
-				memcpy((u32 *)(dst_base + ((32 + index) * PARAMETER_MAX_SIZE)),
-					(u32 *)(src_base + ((32 + index) * PARAMETER_MAX_SIZE)),
+				memcpy((u8 *)dst_base + ((32 + index) * PARAMETER_MAX_SIZE),
+					(u8 *)src_base + ((32 + index) * PARAMETER_MAX_SIZE),
 					PARAMETER_MAX_SIZE);
 				hindex &= ~flag;
 			}
@@ -1645,7 +1652,9 @@ static void * fimc_is_itf_g_param(struct fimc_is_device_ischain *device,
 	struct fimc_is_frame *frame,
 	u32 index)
 {
-	u32 dst_base, src_base, dst_param, src_param;
+	/* NOTE(arm64): addresses, not numbers -- see fimc_is_itf_s_param() */
+	u32 *dst_base, *src_base;
+	u8 *dst_param, *src_param;
 
 	BUG_ON(!device);
 
@@ -1655,17 +1664,17 @@ static void * fimc_is_itf_g_param(struct fimc_is_device_ischain *device,
 			BUG();
 		}
 
-		dst_base = (u32)&frame->shot->ctl.entry.parameter[0];
-		dst_param = (dst_base + (index * PARAMETER_MAX_SIZE));
-		src_base = (u32)&device->is_region->parameter;
-		src_param = (src_base + (index * PARAMETER_MAX_SIZE));
-		memcpy((u32 *)dst_param, (u32 *)src_param, PARAMETER_MAX_SIZE);
+		dst_base = frame->shot->ctl.entry.parameter;
+		dst_param = (u8 *)dst_base + (index * PARAMETER_MAX_SIZE);
+		src_base = device->is_region->parameter;
+		src_param = (u8 *)src_base + (index * PARAMETER_MAX_SIZE);
+		memcpy(dst_param, src_param, PARAMETER_MAX_SIZE);
 	} else {
-		dst_base = (u32)&device->is_region->parameter;
-		dst_param = (dst_base + (index * PARAMETER_MAX_SIZE));
+		dst_base = device->is_region->parameter;
+		dst_param = (u8 *)dst_base + (index * PARAMETER_MAX_SIZE);
 	}
 
-	return (void *)dst_param;
+	return dst_param;
 }
 
 static int fimc_is_itf_a_param(struct fimc_is_device_ischain *device,
@@ -2397,7 +2406,7 @@ int fimc_is_itf_g_capability(struct fimc_is_device_ischain *this)
 #endif
 
 	ret = fimc_is_hw_g_capability(this->interface, this->instance,
-		(this->imemory.kvaddr_shared - this->imemory.kvaddr));
+		(u32)((u8 *)this->imemory.kvaddr_shared - (u8 *)this->imemory.kvaddr));
 
 	fimc_is_ischain_region_invalid(this);
 
@@ -2549,7 +2558,7 @@ static int fimc_is_itf_grp_shot(struct fimc_is_device_ischain *device,
 
 	if (frame->shot->magicNumber != SHOT_MAGIC_NUMBER) {
 		merr("shot magic number error(0x%08X)\n", device, frame->shot->magicNumber);
-		merr("shot_ext size : %d", device, sizeof(struct camera2_shot_ext));
+		merr("shot_ext size : %ld", device, sizeof(struct camera2_shot_ext));
 		ret = -EINVAL;
 		goto p_err;
 	}
@@ -2823,12 +2832,13 @@ int fimc_is_ischain_open(struct fimc_is_device_ischain *device,
 	imemory->offset_region	= (FIMC_IS_A5_MEM_SIZE -
 		((device->instance + 1) * FIMC_IS_REGION_SIZE));
 	imemory->dvaddr_region	= imemory->dvaddr + imemory->offset_region;
-	imemory->kvaddr_region	= imemory->kvaddr + imemory->offset_region;
-	imemory->is_region	= (struct is_region *)imemory->kvaddr_region;
-	imemory->offset_shared	= (u32)&imemory->is_region->shared[0] -
-		imemory->kvaddr;
+	/* NOTE(arm64): byte offsets off a kernel virtual address */
+	imemory->kvaddr_region	= (u8 *)imemory->kvaddr + imemory->offset_region;
+	imemory->is_region	= imemory->kvaddr_region;
+	imemory->offset_shared	= (u32)((u8 *)&imemory->is_region->shared[0] -
+		(u8 *)imemory->kvaddr);
 	imemory->dvaddr_shared	= imemory->dvaddr + imemory->offset_shared;
-	imemory->kvaddr_shared	= imemory->kvaddr + imemory->offset_shared;
+	imemory->kvaddr_shared	= (u8 *)imemory->kvaddr + imemory->offset_shared;
 	device->is_region = imemory->is_region;
 
 	fimc_is_group_open(device->groupmgr, &device->group_isp, GROUP_ID_ISP,
@@ -3356,13 +3366,13 @@ static int fimc_is_ischain_s_3aa_size(struct fimc_is_device_ischain *device,
 	/* check crop size */
 	if (test_bit(FIMC_IS_GROUP_OTF_INPUT, &device->group_3aa.state)) {
 		if (bns_width < total_width) {
-			merr("crop width(%d) is bigger than input width(%d)\n",
+			merr("crop width(%zu) is bigger than input width(%zu)\n",
 				device, total_width, bns_width);
 			goto p_err;
 		}
 
 		if (bns_height < total_height) {
-			merr("crop height(%d) is bigger than input height(%d)\n",
+			merr("crop height(%zu) is bigger than input height(%zu)\n",
 				device, total_height, bns_height);
 			goto p_err;
 		}
@@ -3374,13 +3384,13 @@ static int fimc_is_ischain_s_3aa_size(struct fimc_is_device_ischain *device,
 		taa_dma_input->cmd = DMA_INPUT_COMMAND_DISABLE;
 	} else {
 		if (sensor_width < total_width) {
-			merr("crop width(%d) is bigger than input width(%d)\n",
+			merr("crop width(%zu) is bigger than input width(%zu)\n",
 				device, total_width, sensor_width);
 			goto p_err;
 		}
 
 		if (sensor_height < total_height) {
-			merr("crop height(%d) is bigger than input height(%d)\n",
+			merr("crop height(%zu) is bigger than input height(%zu)\n",
 				device, total_height, sensor_height);
 			goto p_err;
 		}
@@ -5854,11 +5864,11 @@ static int fimc_is_ischain_scc_start(struct fimc_is_device_ischain *device,
 		}
 	}
 
-	mdbgd_ischain("buf_num:%d buf_plane:%d shared[447] : 0x%X\n",
+	mdbgd_ischain("buf_num:%d buf_plane:%d shared[447] : %p\n",
 		device,
 		queue->buf_maxcount,
 		queue->framecfg.format.num_planes,
-		device->imemory.kvaddr_shared + 447 * sizeof(u32));
+		(u32 *)device->imemory.kvaddr_shared + 447);
 
 	/* setting always although otf output is not used. */
 	if (test_bit(FIMC_IS_ISCHAIN_REPROCESSING, &device->state)) {
@@ -6213,11 +6223,11 @@ static int fimc_is_ischain_scp_start(struct fimc_is_device_ischain *device,
 		}
 	}
 
-	mdbgd_ischain("buf_num:%d buf_plane:%d shared[400] : 0x%X\n",
+	mdbgd_ischain("buf_num:%d buf_plane:%d shared[400] : %p\n",
 		device,
 		queue->buf_maxcount,
 		queue->framecfg.format.num_planes,
-		device->imemory.kvaddr_shared + 400 * sizeof(u32));
+		(u32 *)device->imemory.kvaddr_shared + 400);
 
 	scp_input_crop = fimc_is_itf_g_param(device, frame, PARAM_SCALERP_INPUT_CROP);
 	scp_input_crop->cmd = SCALER_CROP_COMMAND_ENABLE;

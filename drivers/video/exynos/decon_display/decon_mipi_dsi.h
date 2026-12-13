@@ -416,7 +416,7 @@ enum {
 #define DSIM_RX_FIFO_READ_DONE	(0x30800002)
 #define DSIM_MAX_RX_FIFO	(64)
 int s5p_mipi_dsi_wr_data(struct mipi_dsim_device *dsim, unsigned int
-	data_id, unsigned int data0, unsigned int data1);
+	data_id, u8 *data0, unsigned int data1);
 int s5p_mipi_dsi_rd_data(struct mipi_dsim_device *dsim, u32 data_id,
 	u32 addr, u32 count, u8 *buf, u8 rxfifo_done);
 #ifdef CONFIG_DECON_MIPI_DSI_PKTGO

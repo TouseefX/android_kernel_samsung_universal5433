@@ -1127,7 +1127,7 @@ static void s5p_mfc_handle_frame_new(struct s5p_mfc_ctx *ctx, unsigned int err)
 	list_for_each_entry(dst_buf, dst_queue_addr, list) {
 		mfc_debug(2, "Listing: %d\n", dst_buf->vb.v4l2_buf.index);
 		/* Check if this is the buffer we're looking for */
-		mfc_debug(2, "0x%08lx, 0x%08x",
+		mfc_debug(2, "0x%08llx, 0x%08x",
 				(unsigned long)s5p_mfc_mem_plane_addr(ctx,
 					&dst_buf->vb, 0), dspl_y_addr);
 		if (s5p_mfc_mem_plane_addr(ctx, &dst_buf->vb, 0)
@@ -1435,7 +1435,7 @@ static void s5p_mfc_handle_ref_frame(struct s5p_mfc_ctx *ctx)
 
 		if (found) {
 			buf_addr = s5p_mfc_mem_plane_addr(ctx, &dec_buf->vb, 0);
-			mfc_debug(2, "Found in dst queue = 0x%x, buf = 0x%x\n",
+			mfc_debug(2, "Found in dst queue = 0x%llx, buf = 0x%x\n",
 							dec_addr, buf_addr);
 
 			list_del(&dec_buf->list);

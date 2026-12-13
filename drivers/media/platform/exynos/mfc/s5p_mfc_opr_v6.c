@@ -155,7 +155,7 @@ int s5p_mfc_alloc_codec_buffers(struct s5p_mfc_ctx *ctx)
 						mb_width, mb_height));
 		enc->me_buffer_size = ALIGN(enc->me_buffer_size, 256);
 
-		mfc_debug(2, "recon luma size: %d chroma size: %d\n",
+		mfc_debug(2, "recon luma size: %zu chroma size: %d\n",
 			  enc->luma_dpb_size, enc->chroma_dpb_size);
 	} else {
 		return -EINVAL;
@@ -916,8 +916,8 @@ int s5p_mfc_set_dec_stream_buffer(struct s5p_mfc_ctx *ctx, dma_addr_t buf_addr,
 
 	cpb_buf_size = ALIGN(dec->src_buf_size, S5P_FIMV_NV12M_HALIGN);
 
-	mfc_debug(2, "inst_no: %d, buf_addr: 0x%08x\n", ctx->inst_no, buf_addr);
-	mfc_debug(2, "strm_size: 0x%08x cpb_buf_size 0x%x, offset: %d\n",
+	mfc_debug(2, "inst_no: %lld, buf_addr: 0x%08x\n", ctx->inst_no, buf_addr);
+	mfc_debug(2, "strm_size: 0x%08zx cpb_buf_size 0x%x, offset: %d\n",
 			strm_size, cpb_buf_size, start_num_byte);
 
 	if (cpb_buf_size < strm_size + 4)
@@ -967,7 +967,7 @@ static int mfc_set_dec_dis_buffer(struct s5p_mfc_ctx *ctx,
 	i = 0;
 	list_for_each_entry(buf, buf_queue, list) {
 		for (j = 0; j < raw->num_planes; j++) {
-			mfc_debug(2, "# DIS plane%d addr = %x\n",
+			mfc_debug(2, "# DIS plane%lld addr = %x\n",
 							j, buf->planes.raw[j]);
 			s5p_mfc_write_shm(dev, buf->planes.raw[j],
 					D_FIRST_DIS0 + (j * 0x100) + i * 4);
@@ -2466,7 +2466,7 @@ static int mfc_set_dynamic_dpb(struct s5p_mfc_ctx *ctx, struct s5p_mfc_buf *dst_
 	set_bit(dst_index, &dec->dpb_status);
 	dec->dynamic_set = 1 << dst_index;
 	mfc_debug(2, "ADDING Flag after: %lx\n", dec->dpb_status);
-	mfc_debug(2, "Dst addr [%d] = 0x%x\n", dst_index,
+	mfc_debug(2, "Dst addr [%lld] = 0x%x\n", dst_index,
 			dst_vb->planes.raw[0]);
 
 	if (dec->is_dual_dpb) {
@@ -2480,7 +2480,7 @@ static int mfc_set_dynamic_dpb(struct s5p_mfc_ctx *ctx, struct s5p_mfc_buf *dst_
 			s5p_mfc_write_shm(dev, raw->stride[i],
 				D_FIRST_DIS_STRIDE + (i * 4));
 
-			mfc_debug(2, "[DIS] plane%d addr = %x\n",
+			mfc_debug(2, "[DIS] plane%lld addr = %x\n",
 					i, dst_vb->planes.raw[i]);
 			mfc_debug(2, "[DIS] size = %d, stride = %d\n",
 					raw->plane_size[i], raw->stride[i]);

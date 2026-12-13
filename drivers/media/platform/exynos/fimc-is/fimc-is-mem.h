@@ -28,22 +28,30 @@ struct fimc_is_minfo {
 	void		*bitproc_buf;
 	void		*fw_cookie;
 
+	/*
+	 * NOTE(arm64): the kvaddr_* members are kernel virtual addresses and
+	 * sind_region is rebuilt from them by cast (see
+	 * fimc_is_ischain_init_memory()); in a u32 they lost their upper half
+	 * and the cast produced an unusable pointer.  The dvaddr_* members are
+	 * device (bus) addresses and stay 32-bit because that is what the
+	 * hardware scaler registers accept.
+	 */
 	u32		dvaddr;
-	u32		kvaddr;
+	void		*kvaddr;
 	u32		dvaddr_debug;
-	u32		kvaddr_debug;
+	void		*kvaddr_debug;
 	u32		dvaddr_fshared;
-	u32		kvaddr_fshared;
+	void		*kvaddr_fshared;
 	u32		dvaddr_region;
-	u32		kvaddr_region;
+	void		*kvaddr_region;
 	u32		dvaddr_shared; /*shared region of is region*/
-	u32		kvaddr_shared;
+	void		*kvaddr_shared;
 	u32		dvaddr_odc;
-	u32		kvaddr_odc;
+	void		*kvaddr_odc;
 	u32		dvaddr_dis;
-	u32		kvaddr_dis;
+	void		*kvaddr_dis;
 	u32		dvaddr_3dnr;
-	u32		kvaddr_3dnr;
+	void		*kvaddr_3dnr;
 };
 
 struct fimc_is_vb2 {

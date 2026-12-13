@@ -269,7 +269,15 @@ static int exynos_get_crit_temp(struct thermal_zone_device *thermal,
 static int exynos_bind(struct thermal_zone_device *thermal,
 			struct thermal_cooling_device *cdev)
 {
-	int ret = 0, i, tab_size, level = THERMAL_CSTATE_INVALID;
+	/*
+	 * NOTE(arm64): level was an int while THERMAL_CSTATE_INVALID is -1UL and
+	 * cpufreq_cooling_get_level() returns unsigned long, so on LP64 the
+	 * truncation is a real narrowing (-Woverflow) and the "not found"
+	 * comparison depends on it.  thermal_zone_bind_cooling_device() takes
+	 * unsigned long as well, so the wide type suits both ends.
+	 */
+	unsigned long level = THERMAL_CSTATE_INVALID;
+	int ret = 0, i, tab_size;
 #ifdef CONFIG_ARM_EXYNOS_MP_CPUFREQ
 	int cluster_idx = 0;
 	struct cpufreq_policy policy;

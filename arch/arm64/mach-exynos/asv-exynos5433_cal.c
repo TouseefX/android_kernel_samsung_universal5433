@@ -27,14 +27,28 @@ static volatile u32 *abb_base_arr[6] = {
 	[SYSC_DVFS_CAM] = CHIPID_ABBG_BASE + 0x0788,
 };
 
-static const u32 base_add_arr[SYSC_DVFS_NUM][5] = {
-	[SYSC_DVFS_EGL] = { (const u32) CHIPID_ASV_TBL_BASE + 0x0000, 0, 4, 8, 12},
-	[SYSC_DVFS_KFC] = { (const u32) CHIPID_ASV_TBL_BASE + 0x0000, 16, 20, 24, 28},
-	[SYSC_DVFS_G3D] = { (const u32) CHIPID_ASV_TBL_BASE + 0x0004, 0, 4, 8, 12},
-	[SYSC_DVFS_MIF] = { (const u32) CHIPID_ASV_TBL_BASE + 0x0004, 16, 20, 24, 28},
-	[SYSC_DVFS_INT] = { (const u32) CHIPID_ASV_TBL_BASE + 0x0008, 0, 4, 8, 12},
-	[SYSC_DVFS_CAM] = { (const u32) CHIPID_ASV_TBL_BASE + 0x0008, 16, 20, 24, 28},
+/*
+ * NOTE(arm64): column 0 is an address, not a number -- it is handed to
+ * GetBits() -> __raw_readl().  Casting it to u32 truncated it, and
+ * "(const u32)ptr" is also a type error for a const qualifier.  Columns 1..4
+ * are bit offsets and stay u32.  Keep the address in a pointer.
+ */
+static const void __iomem * const asv_tbl_base[SYSC_DVFS_NUM] = {
+	[SYSC_DVFS_EGL] = CHIPID_ASV_TBL_BASE + 0x0000,
+	[SYSC_DVFS_KFC] = CHIPID_ASV_TBL_BASE + 0x0000,
+	[SYSC_DVFS_G3D] = CHIPID_ASV_TBL_BASE + 0x0004,
+	[SYSC_DVFS_MIF] = CHIPID_ASV_TBL_BASE + 0x0004,
+	[SYSC_DVFS_INT] = CHIPID_ASV_TBL_BASE + 0x0008,
+	[SYSC_DVFS_CAM] = CHIPID_ASV_TBL_BASE + 0x0008,
+};
 
+static const u32 base_add_arr[SYSC_DVFS_NUM][5] = {
+	[SYSC_DVFS_EGL] = { 0, 0, 4, 8, 12},
+	[SYSC_DVFS_KFC] = { 0, 16, 20, 24, 28},
+	[SYSC_DVFS_G3D] = { 0, 0, 4, 8, 12},
+	[SYSC_DVFS_MIF] = { 0, 16, 20, 24, 28},
+	[SYSC_DVFS_INT] = { 0, 0, 4, 8, 12},
+	[SYSC_DVFS_CAM] = { 0, 16, 20, 24, 28},
 };
 
 static volatile u32 egl_ids;
@@ -255,7 +269,7 @@ u32 cal_get_match_subgrp(u32 id, s32 level)
 u32 cal_get_lock_volt(u32 id)
 {
 	u32 volt, lockvalue;
-	lockvalue = GetBits(base_add_arr[id][0], base_add_arr[id][4], 0xf);
+	lockvalue = GetBits(asv_tbl_base[id], base_add_arr[id][4], 0xf);
 
 	if (lockvalue == 0)
 		volt = 0;
@@ -272,7 +286,7 @@ u32 cal_get_asv_grp(u32 id, s32 level)
 	u32 subgrp, asv_group = 0;
 	if (cal_is_fused_speed_grp())	{
 		subgrp = cal_get_match_subgrp(id, level);
-		asv_group = GetBits(base_add_arr[id][0], base_add_arr[id][1 + subgrp], 0xf);
+		asv_group = GetBits(asv_tbl_base[id], base_add_arr[id][1 + subgrp], 0xf);
 	} else {
 		asv_group = cal_get_ids_group();
 	}

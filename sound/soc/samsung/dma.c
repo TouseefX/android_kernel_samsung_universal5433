@@ -263,7 +263,7 @@ static int dma_hw_params(struct snd_pcm_substream *substream,
 		prtd->dma_period >>= 1;
 	spin_unlock_irq(&prtd->lock);
 
-	pr_info("ADMA:%s:DmaAddr=@%x Total=%d PrdSz=%d(%d) #Prds=%d dma_area=0x%x\n",
+	pr_info("ADMA:%s:DmaAddr=@%llx Total=%zu PrdSz=%d(%d) #Prds=%d dma_area=0x%x\n",
 		(substream->stream == SNDRV_PCM_STREAM_PLAYBACK) ? "P" : "C",
 		prtd->dma_start, runtime->dma_bytes,
 		params_period_bytes(params), prtd->dma_period,
@@ -537,7 +537,7 @@ static int preallocate_dma_buffer_of(struct snd_pcm *pcm, int stream,
 		di->va = buf->area;
 		list_add(&di->node, &iova_list);
 
-		pr_info("%s: DmaAddr-iommu %08X dma_buf_pa %08X\n",
+		pr_info("%s: DmaAddr-iommu %08llX dma_buf_pa %08llX\n",
 				__func__, dma_addr, dma_buf_pa);
 	} else {
 		buf->area = ioremap(buf->addr, size);

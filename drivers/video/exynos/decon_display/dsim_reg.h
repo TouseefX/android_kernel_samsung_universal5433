@@ -43,7 +43,8 @@ static inline struct mipi_dsim_device *get_dsim_drvdata(void)
 	return dispdrv->dsi_driver.dsim;
 }
 
-static inline int dsim_wr_data(u32 id, u32 d0, u32 d1)
+/* d0 is a payload buffer address; a u32 truncates it on arm64 */
+static inline int dsim_wr_data(u32 id, u8 *d0, u32 d1)
 {
 	int ret;
 	struct mipi_dsim_device *dsim = get_dsim_drvdata();

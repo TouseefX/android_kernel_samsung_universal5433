@@ -205,7 +205,7 @@ void fimg2d_debug_command(struct fimg2d_bltcmd *cmd)
 		c = &cmd->dma[i].base;
 		if (c->size) {
 			pr_info(" %s dma base addr: 0x%lx " \
-					"size: 0x%x cached: 0x%x\n",
+					"size: 0x%zx cached: 0x%zx\n",
 					imagename(i), c->addr, c->size,
 					c->cached);
 		}
@@ -219,14 +219,14 @@ void fimg2d_debug_command(struct fimg2d_bltcmd *cmd)
 		c = &cmd->dma[i].plane2;
 		if (c->size) {
 			pr_info(" %s dma plane2 addr: 0x%lx " \
-					"size: 0x%x cached: 0x%x\n",
+					"size: 0x%zx cached: 0x%zx\n",
 					imagename(i), c->addr, c->size,
 					c->cached);
 		}
 	}
 
 	if (cmd->dma_all)
-		pr_info(" dma size all: 0x%x bytes\n", cmd->dma_all);
+		pr_info(" dma size all: 0x%zx bytes\n", cmd->dma_all);
 
 	pr_info(" L1: 0x%x L2: 0x%x bytes\n", L1_CACHE_SIZE, L2_CACHE_SIZE);
 }

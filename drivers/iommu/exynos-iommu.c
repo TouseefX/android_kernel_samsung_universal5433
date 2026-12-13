@@ -691,7 +691,7 @@ void exynos_sysmmu_set_df(struct device *dev, dma_addr_t iova)
 
 	plane = find_iovmm_plane(vmm, iova);
 	if (plane < 0) {
-		dev_err(dev, "%s: IOVA %#x is out of IOVMM\n", __func__, iova);
+		dev_err(dev, "%s: IOVA %#llx is out of IOVMM\n", __func__, iova);
 		return;
 	}
 
@@ -983,7 +983,7 @@ static int __init exynos_sysmmu_probe(struct platform_device *pdev)
 
 	data->sfrbase = devm_request_and_ioremap(dev, res);
 	if (!data->sfrbase) {
-		dev_err(dev, "Unable to map IOMEM @ PA:%#x\n", res->start);
+		dev_err(dev, "Unable to map IOMEM @ PA:%#llx\n", res->start);
 		return -EBUSY;
 	}
 
@@ -1387,7 +1387,7 @@ static int exynos_iommu_map(struct iommu_domain *domain, unsigned long iova,
 	}
 
 	if (ret)
-		pr_err("%s: Failed(%d) to map %#x bytes @ %#lx\n",
+		pr_err("%s: Failed(%d) to map %#zx bytes @ %#lx\n",
 			__func__, ret, size, iova);
 
 	spin_unlock_irqrestore(&priv->pgtablelock, flags);
@@ -1508,7 +1508,7 @@ done:
 err:
 	spin_unlock_irqrestore(&priv->pgtablelock, flags);
 
-	pr_err("%s: Failed: size(%#lx) @ %#x is smaller than page size %#x\n",
+	pr_err("%s: Failed: size(%#lx) @ %#zx is smaller than page size %#zx\n",
 		__func__, iova, size, err_pgsize);
 
 	return 0;
@@ -2133,7 +2133,7 @@ static void sysmmu_dump_page_table(sysmmu_pte_t *base)
 {
 	unsigned int i;
 
-	pr_info("---- System MMU Page Table @ %#010x (ZeroLv2Desc: %#x) ----\n",
+	pr_info("---- System MMU Page Table @ %#010llx (ZeroLv2Desc: %#x) ----\n",
 		virt_to_phys(base), ZERO_LV2LINK);
 
 	for (i = 0; i < NUM_LV1ENTRIES; i += 4) {

@@ -17,7 +17,13 @@ struct s3c_dma_params {
 	int channel;				/* Channel ID */
 	dma_addr_t dma_addr;
 	int dma_size;			/* Size of the DMA transfer */
-	unsigned ch;
+	/*
+	 * NOTE(arm64): holds the void * handle returned by the DMA ops table
+	 * (samsung_dmadev_request).  An unsigned truncates it to 32 bits on
+	 * arm64, so the first prepare()/config() call on this channel would
+	 * dereference a bogus pointer.
+	 */
+	void *ch;
 	struct samsung_dma_ops *ops;
 	char *ch_name;
 };

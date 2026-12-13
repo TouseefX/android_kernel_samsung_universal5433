@@ -87,7 +87,13 @@ int s5p_dsim_init_d_phy(struct mipi_dsim_device *dsim, unsigned int enable)
 	return 0;
 }
 
-static void s5p_mipi_dsi_long_data_wr(struct mipi_dsim_device *dsim, unsigned int data0, unsigned int data1)
+/*
+ * NOTE(arm64): data0 is the *address* of the caller's payload buffer and
+ * gets dereferenced all through this function.  It was an unsigned int, which
+ * truncates a 64-bit kernel address; callers pass a stack array (see
+ * s5p_mipi_dsi_wr_data() callers at the window-update paths).
+ */
+static void s5p_mipi_dsi_long_data_wr(struct mipi_dsim_device *dsim, u8 *data0, unsigned int data1)
 {
 	unsigned int data_cnt = 0, payload = 0;
 
@@ -508,7 +514,7 @@ int s5p_mipi_dsi_partial_area_command(struct mipi_dsim_device *dsim,
 		data[4] = right & 0xff;
 		retry = 2;
 		while (s5p_mipi_dsi_wr_data(dsim, MIPI_DSI_DCS_LONG_WRITE,
-					(unsigned int)data, ARRAY_SIZE(data)) != 0) {
+					data, ARRAY_SIZE(data)) != 0) {
 			pr_info("%s:fail to write window update size a.\n", __func__);
 			if (--retry <= 0) {
 				pr_err("%s: size-a:failed: exceed retry count\n", __func__);
@@ -526,7 +532,7 @@ int s5p_mipi_dsi_partial_area_command(struct mipi_dsim_device *dsim,
 		data[4] = bottom & 0xff;
 		retry = 2;
 		while (s5p_mipi_dsi_wr_data(dsim, MIPI_DSI_DCS_LONG_WRITE,
-					(unsigned int)data, ARRAY_SIZE(data)) != 0) {
+					data, ARRAY_SIZE(data)) != 0) {
 			pr_info("%s:fail to write window update size b.\n", __func__);
 			if (--retry <= 0) {
 				pr_err("%s: size-b:failed: exceed retry count\n", __func__);

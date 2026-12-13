@@ -708,7 +708,7 @@ static int ion_exynos_contig_heap_allocate(struct ion_heap *heap,
 			__func__, len, dev_name(dev));
 
 		if (dma_contiguous_info(dev, &info) == 0)
-			pr_err("%s:     base: %#x, size: %#x, free: %#x\n",
+			pr_err("%s:     base: %#llx, size: %#zx, free: %#zx\n",
 				__func__, info.base, info.size, info.free);
 		else
 			WARN(1, "%s: No contiguous region is declared for %s\n",
@@ -866,7 +866,7 @@ static int ion_exynos_contig_region_show(struct device *dev, void *data)
 	if (dma_contiguous_info(dev, &info) != 0)
 		return -EINVAL;
 
-	seq_printf(s, "[%2.d] %11.s %#18.x %#10.x %#10.x\n",
+	seq_printf(s, "[%2.d] %11.s %#18.llx %#10.zx %#10.zx\n",
 			cmadata->id, cmadata->name,
 			info.base, info.size, info.free);
 
@@ -934,7 +934,7 @@ static struct ion_heap *__ion_heap_create(struct ion_platform_heap *heap_data,
 	}
 
 	if (IS_ERR_OR_NULL(heap)) {
-		pr_err("%s: error creating heap %s type %d base %lu size %u\n",
+		pr_err("%s: error creating heap %s type %d base %lu size %zu\n",
 		       __func__, heap_data->name, heap_data->type,
 		       heap_data->base, heap_data->size);
 		return ERR_PTR(-EINVAL);
@@ -986,7 +986,7 @@ void exynos_ion_sync_dmabuf_for_device(struct device *dev,
 
 	mutex_lock(&buffer->lock);
 
-	pr_debug("%s: syncing for device %s, buffer: %p, size: %d\n",
+	pr_debug("%s: syncing for device %s, buffer: %p, size: %zu\n",
 			__func__, dev ? dev_name(dev) : "null", buffer, size);
 
 	if (ion_buffer_need_flush_all(buffer))
@@ -1010,7 +1010,7 @@ void exynos_ion_sync_vaddr_for_device(struct device *dev,
 	if (dir == DMA_COHERENT)
 		return;
 
-	pr_debug("%s: syncing for device %s, vaddr: %p, size: %d, offset: %ld\n",
+	pr_debug("%s: syncing for device %s, vaddr: %p, size: %zu, offset: %ld\n",
 			__func__, dev ? dev_name(dev) : "null",
 			vaddr, size, offset);
 
@@ -1057,7 +1057,7 @@ void exynos_ion_sync_dmabuf_for_cpu(struct device *dev,
 
 	mutex_lock(&buffer->lock);
 
-	pr_debug("%s: syncing for cpu %s, buffer: %p, size: %d\n",
+	pr_debug("%s: syncing for cpu %s, buffer: %p, size: %zu\n",
 			__func__, dev ? dev_name(dev) : "null", buffer, size);
 
 	if (ion_buffer_need_flush_all(buffer))
@@ -1081,7 +1081,7 @@ void exynos_ion_sync_vaddr_for_cpu(struct device *dev,
 	if (dir == DMA_COHERENT)
 		return;
 
-	pr_debug("%s: syncing for cpu %s, vaddr: %p, size: %d, offset: %ld\n",
+	pr_debug("%s: syncing for cpu %s, vaddr: %p, size: %zu, offset: %ld\n",
 			__func__, dev ? dev_name(dev) : "null",
 			vaddr, size, offset);
 
@@ -1457,7 +1457,7 @@ static int __init __fdt_init_exynos_ion(unsigned long node, const char *uname,
 						be32_to_cpu(prop[i + 1]);
 		exynos_ion_contig_region[contig_region_cursor].base =
 						be32_to_cpu(prop[i + 2]);
-		pr_info("ION: Contiguous %#x bytes @ %#x defined for %d:%s\n",
+		pr_info("ION: Contiguous %#zx bytes @ %#llx defined for %d:%s\n",
 			exynos_ion_contig_region[contig_region_cursor].size,
 			exynos_ion_contig_region[contig_region_cursor].base,
 			exynos_ion_contig_region[contig_region_cursor].id,
@@ -1519,7 +1519,7 @@ int __init init_exynos_ion_contig_heap(void)
 		}
 
 		if (i < contig_region_cursor) {
-			pr_err("%s: Failed to reserve %#x bytes for %s\n",
+			pr_err("%s: Failed to reserve %#zx bytes for %s\n",
 				__func__,
 				exynos_ion_contig_region[i].size,
 				exynos_ion_contig_region[i].name);

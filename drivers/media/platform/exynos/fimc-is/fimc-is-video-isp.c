@@ -702,7 +702,7 @@ static int fimc_is_isp_video_s_ctrl(struct file *file, void *priv,
 			write = !V4L2_TYPE_IS_OUTPUT(buf->type);
 			dva = ion_iovmm_map(attachment, 0, dmabuf->size, write, plane);
 			if (IS_ERR_VALUE(dva)) {
-				merr("ion_iovmm_map is fail(%X)", vctx, dva);
+				merr("ion_iovmm_map is fail(%llX)", vctx, dva);
 				kfree(planes);
 				kfree(buf);
 				dma_buf_detach(dmabuf, attachment);

@@ -570,7 +570,7 @@ int gsc_hw_get_nr_unmask_bits(struct gsc_dev *dev)
 void gsc_hw_set_input_addr(struct gsc_dev *dev, struct gsc_addr *addr,
 				int index)
 {
-	gsc_dbg("src_buf[%d]: 0x%X, cb: 0x%X, cr: 0x%X", index,
+	gsc_dbg("src_buf[%d]: 0x%llX, cb: 0x%llX, cr: 0x%llX", index,
 		addr->y, addr->cb, addr->cr);
 	writel(addr->y, dev->regs + GSC_IN_BASE_ADDR_Y(index));
 	writel(addr->cb, dev->regs + GSC_IN_BASE_ADDR_CB(index));
@@ -580,7 +580,7 @@ void gsc_hw_set_input_addr(struct gsc_dev *dev, struct gsc_addr *addr,
 
 void gsc_hw_set_input_addr_fixed(struct gsc_dev *dev, struct gsc_addr *addr)
 {
-	gsc_dbg("src_buf: 0x%X, cb: 0x%X, cr: 0x%X",
+	gsc_dbg("src_buf: 0x%llX, cb: 0x%llX, cr: 0x%llX",
 		addr->y, addr->cb, addr->cr);
 	writel(addr->y, dev->regs + GSC_IN_BASE_ADDR_Y(0));
 	writel(addr->cb, dev->regs + GSC_IN_BASE_ADDR_CB(0));
@@ -589,7 +589,7 @@ void gsc_hw_set_input_addr_fixed(struct gsc_dev *dev, struct gsc_addr *addr)
 
 void gsc_hw_set_output_addr_fixed(struct gsc_dev *dev, struct gsc_addr *addr)
 {
-	gsc_dbg("dst_buf: 0x%X, cb: 0x%X, cr: 0x%X",
+	gsc_dbg("dst_buf: 0x%llX, cb: 0x%llX, cr: 0x%llX",
 			addr->y, addr->cb, addr->cr);
 	writel(addr->y, dev->regs + GSC_OUT_BASE_ADDR_Y(0));
 	writel(addr->cb, dev->regs + GSC_OUT_BASE_ADDR_CB(0));
@@ -599,7 +599,7 @@ void gsc_hw_set_output_addr_fixed(struct gsc_dev *dev, struct gsc_addr *addr)
 void gsc_hw_set_output_addr(struct gsc_dev *dev,
 			     struct gsc_addr *addr, int index)
 {
-	gsc_dbg("dst_buf[%d]: 0x%X, cb: 0x%X, cr: 0x%X",
+	gsc_dbg("dst_buf[%d]: 0x%llX, cb: 0x%llX, cr: 0x%llX",
 			index, addr->y, addr->cb, addr->cr);
 	writel(addr->y, dev->regs + GSC_OUT_BASE_ADDR_Y(index));
 	writel(addr->cb, dev->regs + GSC_OUT_BASE_ADDR_CB(index));

@@ -1092,7 +1092,7 @@ void set_secure_dma(void)
 		pr_err("get ion exynos info failed\n");
 		return;
 	}
-	pr_err("[%s] ion base: 0x%x, size:0x%x \n", __func__,
+	pr_err("[%s] ion base: 0x%x, size:0x%zx \n", __func__,
 				secdma_mem_info.base, secdma_mem_info.size);
 
 	secure_dma_mode = true;

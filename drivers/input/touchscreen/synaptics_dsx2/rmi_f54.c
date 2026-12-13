@@ -1942,7 +1942,7 @@ static bool synaptics_skip_firmware_update_v7(struct synaptics_rmi4_data *rmi4_d
 		const struct firmware *fw_entry)
 {
 
-	tsp_debug_info(true, &rmi4_data->i2c_client->dev, "%s: FW size. revision, version [%d, 0x%02X/0x%02X(BIN/IC), 0x%02X/0x%02X(BIN/IC)]\n",
+	tsp_debug_info(true, &rmi4_data->i2c_client->dev, "%s: FW size. revision, version [%zu, 0x%02X/0x%02X(BIN/IC), 0x%02X/0x%02X(BIN/IC)]\n",
 		__func__, fw_entry->size,
 		rmi4_data->ic_revision_of_bin, rmi4_data->ic_revision_of_ic,
 		rmi4_data->fw_version_of_bin, rmi4_data->fw_version_of_ic);
@@ -2062,7 +2062,7 @@ static int synaptics_load_fw_from_kernel(struct synaptics_rmi4_data *rmi4_data)
 	fw_data = (unsigned char *) fw_entry->data;
 	fwu_parse_image_header_10_simple(rmi4_data, fw_data);
 
-	tsp_debug_info(true, &rmi4_data->i2c_client->dev, "%s: FW size. revision, version [%d, 0x%02X/0x%02X(BIN/IC), 0x%02X/0x%02X(BIN/IC)]\n",
+	tsp_debug_info(true, &rmi4_data->i2c_client->dev, "%s: FW size. revision, version [%zu, 0x%02X/0x%02X(BIN/IC), 0x%02X/0x%02X(BIN/IC)]\n",
 		__func__, fw_entry->size,
 		rmi4_data->ic_revision_of_bin, rmi4_data->ic_revision_of_ic,
 		rmi4_data->fw_version_of_bin, rmi4_data->fw_version_of_ic);
@@ -2098,7 +2098,7 @@ static int synaptics_load_fw_from_ffu(struct synaptics_rmi4_data *rmi4_data)
 	fw_data = (unsigned char *) fw_entry->data;
 	fwu_parse_image_header_10_simple(rmi4_data, fw_data);
 
-	tsp_debug_info(true, &rmi4_data->i2c_client->dev, "%s: FW size. revision, version [%d, 0x%02X/0x%02X(BIN/IC), 0x%02X/0x%02X(BIN/IC)]\n",
+	tsp_debug_info(true, &rmi4_data->i2c_client->dev, "%s: FW size. revision, version [%zu, 0x%02X/0x%02X(BIN/IC), 0x%02X/0x%02X(BIN/IC)]\n",
 		__func__, fw_entry->size,
 		rmi4_data->ic_revision_of_bin, rmi4_data->ic_revision_of_ic,
 		rmi4_data->fw_version_of_bin, rmi4_data->fw_version_of_ic);

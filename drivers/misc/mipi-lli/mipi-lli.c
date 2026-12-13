@@ -471,7 +471,7 @@ int mipi_lli_add_driver(struct device *dev,
 		return -ENOMEM;
 #endif
 
-	dev_info(dev, "alloc share IPC memory addr = %p[%x]\n",
+	dev_info(dev, "alloc share IPC memory addr = %p[%llx]\n",
 		 lli->shdmem_addr,
 		 lli->phy_addr);
 

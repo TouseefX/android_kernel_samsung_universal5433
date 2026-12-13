@@ -2621,7 +2621,7 @@ static int s5p_mfc_buf_prepare(struct vb2_buffer *vb)
 			}
 		}
 	} else if (vq->type == V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE) {
-		mfc_debug(2, "Plane size: %ld, ctx->dec_src_buf_size: %d\n",
+		mfc_debug(2, "Plane size: %zu, ctx->dec_src_buf_size: %d\n",
 				vb2_plane_size(vb, 0), dec->src_buf_size);
 
 		if (vb2_plane_size(vb, 0) < dec->src_buf_size) {

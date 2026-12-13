@@ -259,7 +259,7 @@ static void show_iovm_regions(struct exynos_iovmm *vmm)
 	pr_err("LISTING IOVMM REGIONS...\n");
 	spin_lock(&vmm->vmlist_lock);
 	list_for_each_entry(pos, &vmm->regions_list, node) {
-		pr_err("REGION: %#x ~ %#x (SIZE: %#x)\n", pos->start,
+		pr_err("REGION: %#llx ~ %#llx (SIZE: %#zx)\n", pos->start,
 				pos->start + pos->size, pos->size);
 	}
 	spin_unlock(&vmm->vmlist_lock);
@@ -369,9 +369,9 @@ dma_addr_t iovmm_map(struct device *dev, struct scatterlist *sg, off_t offset,
 				exact_align_mask, start_off, id);
 	if (!start) {
 		spin_lock(&vmm->vmlist_lock);
-		dev_err(dev, "%s: Not enough IOVM space to allocate %#x/%#x\n",
+		dev_err(dev, "%s: Not enough IOVM space to allocate %#zx/%#zx\n",
 				__func__, size, align);
-		dev_err(dev, "%s: Total %#x (%d), Allocated %#x , Chunks %d\n",
+		dev_err(dev, "%s: Total %#zx (%d), Allocated %#zx , Chunks %d\n",
 				__func__, vmm->iovm_size[id], id,
 				vmm->allocated_size[id], vmm->num_areas[id]);
 		spin_unlock(&vmm->vmlist_lock);
@@ -423,7 +423,7 @@ dma_addr_t iovmm_map(struct device *dev, struct scatterlist *sg, off_t offset,
 	BUG_ON(mapped_size > size);
 
 	if (mapped_size < size) {
-		dev_err(dev, "mapped_size(%d) is smaller than size(%d)\n",
+		dev_err(dev, "mapped_size(%zu) is smaller than size(%zu)\n",
 				mapped_size, size);
 		if (!ret) {
 			dev_err(dev, "ret: %d\n", ret);
@@ -450,12 +450,12 @@ err_map_map:
 	free_iovm_region(vmm, remove_iovm_region(vmm, start));
 
 	dev_err(dev,
-	"Failed(%d) to map IOVMM REGION %#lx ~ %#lx (SIZE: %#x, mapped: %#x)\n",
+	"Failed(%d) to map IOVMM REGION %#lx ~ %#lx (SIZE: %#zx, mapped: %#zx)\n",
 		ret, start - start_off, start - start_off + size,
 		size, mapped_size);
 	addr = 0;
 	do {
-		pr_err("SGLIST[%d].size = %#x\n", addr++, tsg->length);
+		pr_err("SGLIST[%lld].size = %#x\n", addr++, tsg->length);
 	} while ((tsg = sg_next(tsg)));
 
 	show_iovm_regions(vmm);
@@ -479,7 +479,7 @@ void iovmm_unmap(struct device *dev, dma_addr_t iova)
 	if (region) {
 		if (WARN_ON(region->start != iova)) {
 			dev_err(dev,
-			"IOVMM: iova %#x and region %#x @ %#x mismatch\n",
+			"IOVMM: iova %#llx and region %#zx @ %#llx mismatch\n",
 				iova, region->size, region->start);
 			show_iovm_regions(vmm);
 			/* reinsert iovm region */
@@ -490,8 +490,8 @@ void iovmm_unmap(struct device *dev, dma_addr_t iova)
 		unmap_size = iommu_unmap(vmm->domain, iova & PAGE_MASK,
 							region->size);
 		if (unlikely(unmap_size != region->size)) {
-			dev_err(dev, "Failed to unmap IOVMM REGION %#x ~ %#x "
-				"(SIZE: %#x, iova: %#x, unmapped: %#x)\n",
+			dev_err(dev, "Failed to unmap IOVMM REGION %#llx ~ %#llx "
+				"(SIZE: %#zx, iova: %#llx, unmapped: %#zx)\n",
 				region->start, region->start + region->size,
 				region->size, iova, unmap_size);
 			show_iovm_regions(vmm);
@@ -507,7 +507,7 @@ void iovmm_unmap(struct device *dev, dma_addr_t iova)
 		TRACE_LOG_DEV(dev, "IOVMM: Unmapped %#x bytes from %#x.\n",
 						unmap_size, iova);
 	} else {
-		dev_err(dev, "IOVMM: No IOVM region %#x to free.\n", iova);
+		dev_err(dev, "IOVMM: No IOVM region %#llx to free.\n", iova);
 	}
 }
 
@@ -521,7 +521,7 @@ int iovmm_map_oto(struct device *dev, phys_addr_t phys, size_t size)
 
 	if (WARN_ON((phys + size) >= IOVA_START)) {
 		dev_err(dev,
-			"Unable to create one to one mapping for %#x @ %#x\n",
+			"Unable to create one to one mapping for %#zx @ %#llx\n",
 			size, phys);
 		return -EINVAL;
 	}
@@ -595,14 +595,14 @@ static int iovmm_debug_show(struct seq_file *s, void *unused)
 
 	spin_lock(&vmm->vmlist_lock);
 	while (i < vmm->inplanes) {
-		seq_printf(s, "%3s[%d]  %#10x  %#10x  %#10x  %d\n",
+		seq_printf(s, "%3s[%d]  %#10llx  %#10zx  %#10zx  %d\n",
 				"in", i, vmm->iova_start[i], vmm->iovm_size[i],
 				vmm->iovm_size[i] - vmm->allocated_size[i],
 				vmm->num_areas[i]);
 		i++;
 	}
 	while (i < (vmm->inplanes + vmm->onplanes)) {
-		seq_printf(s, "%3s[%d]  %#10x  %#10x  %#10x  %d\n",
+		seq_printf(s, "%3s[%d]  %#10llx  %#10zx  %#10zx  %d\n",
 				"out", i - vmm->inplanes, vmm->iova_start[i],
 				vmm->iovm_size[i],
 				vmm->iovm_size[i] - vmm->allocated_size[i],
@@ -692,7 +692,7 @@ int exynos_create_iovmm(struct device *dev, int inplanes, int onplanes)
 			goto err_setup_domain;
 		}
 		sum_iovm += iovmcfg[nplanes - 1][i];
-		dev_info(dev, "IOVMM: IOVM SIZE = %#x B, IOVMM from %#x.\n",
+		dev_info(dev, "IOVMM: IOVM SIZE = %#zx B, IOVMM from %#llx.\n",
 				vmm->iovm_size[i], vmm->iova_start[i]);
 	}
 

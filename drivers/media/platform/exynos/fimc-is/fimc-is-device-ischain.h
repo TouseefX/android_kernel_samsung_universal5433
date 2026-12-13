@@ -168,29 +168,32 @@ struct fimc_is_ishcain_mem {
 	dma_addr_t		vaddr_curr;
 	void			*fw_cookie;
 
+	/* NOTE(arm64): kvaddr_* are kernel virtual addresses; u32 truncated
+	 * them.  dvaddr_* are device addresses and stay 32-bit.
+	 */
 	/* fw memory base */
 	u32			dvaddr;
-	u32			kvaddr;
+	void			*kvaddr;
 	/* debug part of fw memory */
 	u32			dvaddr_debug;
-	u32			kvaddr_debug;
+	void			*kvaddr_debug;
 	/* is region part of fw memory */
 	u32			offset_region;
 	u32			dvaddr_region;
-	u32			kvaddr_region;
+	void			*kvaddr_region;
 	/* shared part of is region */
 	u32			offset_shared;
 	u32			dvaddr_shared;
-	u32			kvaddr_shared;
+	void			*kvaddr_shared;
 	/* internal memory for ODC */
 	u32			dvaddr_odc;
-	u32			kvaddr_odc;
+	void			*kvaddr_odc;
 	/* internal memory for DIS */
 	u32			dvaddr_dis;
-	u32			kvaddr_dis;
+	void			*kvaddr_dis;
 	/* internal memory for 3DNR */
 	u32			dvaddr_3dnr;
-	u32			kvaddr_3dnr;
+	void			*kvaddr_3dnr;
 
 	struct is_region	*is_region;
 };

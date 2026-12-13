@@ -584,7 +584,7 @@ static inline void enable_cs(struct s3c64xx_spi_driver_data *sdd,
 		if (sdd->tgl_spi != spi) { /* if last mssg on diff device */
 			/* Deselect the last toggled device */
 			cs = sdd->tgl_spi->controller_data;
-			if(cs->line != (unsigned)NULL)
+			if(cs->line != 0)
 				gpio_set_value(cs->line,
 					spi->mode & SPI_CS_HIGH ? 0 : 1);
 			/* Quiese the signals */
@@ -596,7 +596,7 @@ static inline void enable_cs(struct s3c64xx_spi_driver_data *sdd,
 	}
 
 	cs = spi->controller_data;
-	if(cs->line != (unsigned)NULL)
+	if(cs->line != 0)
 		gpio_set_value(cs->line, spi->mode & SPI_CS_HIGH ? 1 : 0);
 
 	if (cs->cs_mode == AUTO_CS_MODE) {
@@ -697,7 +697,7 @@ static inline void disable_cs(struct s3c64xx_spi_driver_data *sdd,
 	if (sdd->tgl_spi == spi)
 		sdd->tgl_spi = NULL;
 
-	if(cs->line != (unsigned)NULL)
+	if(cs->line != 0)
 		gpio_set_value(cs->line, spi->mode & SPI_CS_HIGH ? 0 : 1);
 
 	if (cs->cs_mode != AUTO_CS_MODE) {
@@ -1140,7 +1140,7 @@ static int s3c64xx_spi_setup(struct spi_device *spi)
 #endif
 
 	if (!spi_get_ctldata(spi)) {
-		if(cs->line != (unsigned)NULL) {
+		if(cs->line != 0) {
 			err = gpio_request_one(cs->line, GPIOF_OUT_INIT_HIGH,
 					       dev_name(&spi->dev));
 			if (err) {
@@ -1656,7 +1656,7 @@ static int s3c64xx_spi_probe(struct platform_device *pdev)
 
 	dev_dbg(&pdev->dev, "Samsung SoC SPI Driver loaded for Bus SPI-%d with %d Slaves attached\n",
 					sdd->port_id, master->num_chipselect);
-	dev_dbg(&pdev->dev, "\tIOmem=[0x%x-0x%x]\tDMA=[Rx-%d, Tx-%d]\n",
+	dev_dbg(&pdev->dev, "\tIOmem=[0x%llx-0x%llx]\tDMA=[Rx-%d, Tx-%d]\n",
 					mem_res->end, mem_res->start,
 					sdd->rx_dma.dmach, sdd->tx_dma.dmach);
 

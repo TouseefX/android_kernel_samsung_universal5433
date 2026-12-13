@@ -680,7 +680,7 @@ struct ion_handle *ion_alloc(struct ion_client *client, size_t len,
 
 	ION_EVENT_BEGIN();
 
-	pr_debug("%s: len %d align %d heap_id_mask %u flags %x\n", __func__,
+	pr_debug("%s: len %zu align %zu heap_id_mask %u flags %x\n", __func__,
 		 len, align, heap_id_mask, flags);
 	/*
 	 * traverse the list of heaps available in this system in priority
@@ -941,7 +941,7 @@ static int ion_debug_client_show(struct seq_file *s, void *unused)
 	for (i = 0; i < ION_NUM_HEAP_IDS; i++) {
 		if (!names[i])
 			continue;
-		seq_printf(s, "%16.16s: %16u %18u\n",
+		seq_printf(s, "%16.16s: %16zu %18zu\n",
 				names[i], sizes[i], sizes_pss[i]);
 	}
 	return 0;
@@ -1730,10 +1730,10 @@ static int ion_debug_heap_show(struct seq_file *s, void *unused)
 			char task_comm[TASK_COMM_LEN];
 
 			get_task_comm(task_comm, client->task);
-			seq_printf(s, "%16.s %16u %16u\n", task_comm,
+			seq_printf(s, "%16.s %16u %16zu\n", task_comm,
 				   client->pid, size);
 		} else {
-			seq_printf(s, "%16.s %16u %16u\n", client->name,
+			seq_printf(s, "%16.s %16u %16zu\n", client->name,
 				   client->pid, size);
 		}
 	}
@@ -1748,7 +1748,7 @@ static int ion_debug_heap_show(struct seq_file *s, void *unused)
 			continue;
 		total_size += buffer->size;
 		if (!buffer->handle_count) {
-			seq_printf(s, "%16.s %16u %16u %d %d\n", buffer->task_comm,
+			seq_printf(s, "%16.s %16u %16zu %d %d\n", buffer->task_comm,
 				   buffer->pid, buffer->size, buffer->kmap_cnt,
 				   atomic_read(&buffer->ref.refcount));
 			total_orphaned_size += buffer->size;
@@ -1756,11 +1756,11 @@ static int ion_debug_heap_show(struct seq_file *s, void *unused)
 	}
 	mutex_unlock(&dev->buffer_lock);
 	seq_printf(s, "----------------------------------------------------\n");
-	seq_printf(s, "%16.s %16u\n", "total orphaned",
+	seq_printf(s, "%16.s %16zu\n", "total orphaned",
 		   total_orphaned_size);
-	seq_printf(s, "%16.s %16u\n", "total ", total_size);
+	seq_printf(s, "%16.s %16zu\n", "total ", total_size);
 	if (heap->flags & ION_HEAP_FLAG_DEFER_FREE)
-		seq_printf(s, "%16.s %16u\n", "deferred free",
+		seq_printf(s, "%16.s %16zu\n", "deferred free",
 				heap->free_list_size);
 	seq_printf(s, "----------------------------------------------------\n");
 
@@ -2125,7 +2125,7 @@ static int ion_debug_buffer_show(struct seq_file *s, void *unused)
 		mutex_lock(&buffer->lock);
 		ion_buffer_dump_tasks(buffer, master_name);
 		total_size += buffer->size;
-		seq_printf(s, "%20.s %16.s %4u %16.s %4u %10u %4d %3d %6d "
+		seq_printf(s, "%20.s %16.s %4u %16.s %4u %10zu %4d %3d %6d "
 				"%16.s %16.s %9lx", buffer->heap->name,
 				buffer->task_comm, buffer->pid,
 				buffer->thread_comm,
@@ -2136,7 +2136,7 @@ static int ion_debug_buffer_show(struct seq_file *s, void *unused)
 		seq_printf(s, "(");
 		ion_buffer_dump_flags(s, buffer->flags);
 		if (!strncmp(buffer->heap->name, "exynos_contig_heap", 18))
-			seq_printf(s, "|region%u",
+			seq_printf(s, "|region%lu",
 				__ffs((buffer->flags & 0xffff0000)) - 16);
 		seq_printf(s, ")\n");
 		mutex_unlock(&buffer->lock);
@@ -2147,7 +2147,7 @@ static int ion_debug_buffer_show(struct seq_file *s, void *unused)
 			"----------------------------------------"
 			"----------------------------------------"
 			"--------------------------------------\n");
-	seq_printf(s, "%16.s %16u\n", "total ", total_size);
+	seq_printf(s, "%16.s %16zu\n", "total ", total_size);
 	seq_printf(s, "------------------------------------------"
 			"----------------------------------------"
 			"----------------------------------------"
@@ -2182,28 +2182,28 @@ static void ion_debug_event_show_one(struct seq_file *s,
 	case ION_EVENT_TYPE_ALLOC:
 		{
 		struct ion_event_alloc *data = &log->data.alloc;
-		seq_printf(s, "%8s  %08lx  %18s  %11d  ", "alloc",
+		seq_printf(s, "%8s  %08lx  %18s  %11zu  ", "alloc",
 				data->id, data->heap->name, data->size);
 		break;
 		}
 	case ION_EVENT_TYPE_FREE:
 		{
 		struct ion_event_free *data = &log->data.free;
-		seq_printf(s, "%8s  %08lx  %18s  %11d  ", "free",
+		seq_printf(s, "%8s  %08lx  %18s  %11zu  ", "free",
 				data->id, data->heap->name, data->size);
 		break;
 		}
 	case ION_EVENT_TYPE_MMAP:
 		{
 		struct ion_event_mmap *data = &log->data.mmap;
-		seq_printf(s, "%8s  %08lx  %18s  %11d  ", "mmap",
+		seq_printf(s, "%8s  %08lx  %18s  %11zu  ", "mmap",
 				data->id, data->heap->name, data->size);
 		break;
 		}
 	case ION_EVENT_TYPE_SHRINK:
 		{
 		struct ion_event_shrink *data = &log->data.shrink;
-		seq_printf(s, "%8s  %08lx  %18s  %11d  ", "shrink",
+		seq_printf(s, "%8s  %08lx  %18s  %11zu  ", "shrink",
 				0l, "ion_noncontig_heap", data->size);
 		elapsed = 0;
 		break;
@@ -2352,11 +2352,11 @@ void __init ion_reserve(struct ion_platform_data *data)
 			int ret = memblock_reserve(data->heaps[i].base,
 					       data->heaps[i].size);
 			if (ret)
-				pr_err("memblock reserve of %x@%lx failed\n",
+				pr_err("memblock reserve of %zx@%lx failed\n",
 				       data->heaps[i].size,
 				       data->heaps[i].base);
 		}
-		pr_info("%s: %s reserved base %lx size %d\n", __func__,
+		pr_info("%s: %s reserved base %lx size %zu\n", __func__,
 			data->heaps[i].name,
 			data->heaps[i].base,
 			data->heaps[i].size);
@@ -2460,7 +2460,7 @@ void ion_iovmm_unmap(struct dma_buf_attachment *attachment, dma_addr_t iova)
 				this_map = iovm_map;
 			} else {
 				found = true;
-				pr_debug("%s: found new map %#x in region %d\n",
+				pr_debug("%s: found new map %#llx in region %d\n",
 						__func__, iovm_map->iova,
 						iovm_map->region_id);
 			}
@@ -2468,10 +2468,10 @@ void ion_iovmm_unmap(struct dma_buf_attachment *attachment, dma_addr_t iova)
 	}
 
 	if (!this_map) {
-		pr_warn("%s: IOVA %x is not found for %s\n",
+		pr_warn("%s: IOVA %llx is not found for %s\n",
 			__func__, iova, dev_name(dev));
 	} else if (found && !this_map->map_cnt) {
-		pr_debug("%s: unmap previous %#x in region %d\n", __func__,
+		pr_debug("%s: unmap previous %#llx in region %d\n", __func__,
 					this_map->iova, this_map->region_id);
 		iovmm_unmap(this_map->dev, this_map->iova);
 		list_del(&this_map->list);
