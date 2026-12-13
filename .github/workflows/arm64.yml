@@ -95,58 +95,33 @@ jobs:
         run: |
           set -e
           export ARCH=arm64 CROSS_COMPILE=aarch64-linux-android-
-          # Start from the device config, which is known to compile, rather
-          # than a hand-written one.  A minimal config changes #ifdef branches
-          # across the tree (Samsung's core.c needs FAIR_GROUP_SCHED, and some
-          # mach headers only pull Types.h on certain paths), so hand-rolling
-          # one just reproduces those failures.
+          # Start from the device config and change as little as possible.
+          #
+          # This vendor tree only compiles in exactly one configuration: every
+          # deviation cascades.  Disabling SOC_EXYNOS5433 left NR_CA7 undefined
+          # in kernel/cpu.c; disabling PINCTRL_EXYNOS left incomplete types in
+          # mach/pinctrl-samsung.h.  So keep the devicet config intact and add
+          # only the three things an emulator actually needs.
           make O=out-qemu exynos5433-gts210ltexx_defconfig
 
           C=scripts/config
-          # Boot under QEMU: no Exynos5433 exists there, so drop the board
-          # descriptor and add the virt one.  ARCH_EXYNOS stays on, which keeps
-          # arch/arm64/mach-exynos in the build and the include paths intact.
-          $C --file out-qemu/.config -d MACH_UNIVERSAL5433
+          # 1. the virt machine descriptor, so setup_arch() does not
+          #    dereference a NULL machine_desc (see mach-qemu-virt.c)
           $C --file out-qemu/.config -e QEMU_VIRT
-          $C --file out-qemu/.config -e ARCH_EXYNOS
-          $C --file out-qemu/.config -e ARCH_EXYNOS5
-          # SOC_EXYNOS5433 stays ON.  Turning it off cascades: kernel/cpu.c
-          # uses NR_CA7/NR_CA15 under CONFIG_ARM_EXYNOS_MP_CPUFREQ, but those
-          # are only defined in mach/cpufreq.h when an EXYNOS54xx_CPUFREQ is
-          # selected -- which SOC_EXYNOS5433 selects.  Leaving it on costs
-          # nothing at boot: every driver it registers fails to probe against a
-          # device tree with no matching nodes, which is harmless.
-          $C --file out-qemu/.config -d EXYNOS_ASV
-          $C --file out-qemu/.config -d TIMA_RKP
-          $C --file out-qemu/.config -d SEC_DEBUG
-          # Console: QEMU virt has a pl011 at 0x9000000, not a Samsung UART.
+          # 2. a console QEMU virt actually has
           $C --file out-qemu/.config -e SERIAL_AMBA_PL011
           $C --file out-qemu/.config -e SERIAL_AMBA_PL011_CONSOLE
+          # 3. a command line QEMU can satisfy
           $C --file out-qemu/.config --set-str CMDLINE "console=ttyAMA0 earlyprintk=pl011,0x9000000"
           $C --file out-qemu/.config -e CMDLINE_FROM_BOOTLOADER
-          # The virtual platform has no MMC, no display and no camera; those
-          # probes are pure risk in an emulator with no such devices.
-          $C --file out-qemu/.config -d MMC
-          $C --file out-qemu/.config -e BLK_DEV_INITRD
-          $C --file out-qemu/.config -e DEVTMPFS
-          $C --file out-qemu/.config -e DEVTMPFS_MOUNT
-          $C --file out-qemu/.config -e TMPFS
 
           make O=out-qemu olddefconfig
 
           echo "--- qemu config sanity ---"
-          for sym in QEMU_VIRT ARCH_EXYNOS SERIAL_AMBA_PL011_CONSOLE FAIR_GROUP_SCHED DEVTMPFS; do
+          for sym in QEMU_VIRT ARCH_EXYNOS SERIAL_AMBA_PL011_CONSOLE DEVTMPFS BLK_DEV_INITRD; do
             grep -q "^CONFIG_${sym}=y$" out-qemu/.config || { echo "FAIL: $sym not set"; exit 1; }
           done
-          # MACH_UNIVERSAL5433 is `default y` and olddefconfig restores it; that
-          # is fine and not worth fighting.  The machine descriptor is chosen at
-          # boot by of_flat_dt_match() against dt_compat, and universal5433 only
-          # matches "samsung,exynos5433" -- never QEMU's "linux,dummy-virt".  So
-          # having both descriptors linked is harmless; only QEMU_VIRT can win.
-          echo "--- machine descriptors in this build ---"
-          grep -E "^CONFIG_(MACH_UNIVERSAL5433|QEMU_VIRT)" out-qemu/.config
-          echo "--- effective cmdline ---"
-          grep -E "^CONFIG_CMDLINE(_FROM_BOOTLOADER|_FORCE|_EXTEND)" out-qemu/.config
+          grep -E "^CONFIG_CMDLINE=" out-qemu/.config
           echo "ok"
       - name: build
         run: |
