@@ -78,7 +78,7 @@ static void uart8250_32bit_printch(char ch)
  * exynos single character TX.
  */
 #define UFCON		0x08
-#define FIFO_ENABLED	(1<<0)
+#define FIFO_ENABLED	(1<<0)	/* UFCON fifo mode; not required for TX */
 #define UTXH		0x20
 #define URXH		0x24
 #define UTRSTAT		0x10
@@ -86,11 +86,25 @@ static void uart8250_32bit_printch(char ch)
 #define UTRSTAT_RXDR	(1<<0)
 static void exynos_printch(char ch)
 {
-	while (!(readl_relaxed(early_base + UFCON) & FIFO_ENABLED))
+	/*
+	 * Do not wait for the FIFO to be enabled.  FIFO_ENABLED is UFCON bit 0
+	 * (S3C2410_UFCON_FIFOMODE); the UART is fully usable in non-FIFO mode,
+	 * which is exactly how it comes up out of the bootloader.  Waiting for
+	 * a FIFO that nobody has enabled spins forever on the very first call
+	 * and takes the machine down with no output at all -- the opposite of
+	 * what an early console is for.
+	 *
+	 * Also bound the TX-empty wait instead of spinning indefinitely; if
+	 * the UART clock is not running yet we would rather lose a character
+	 * than hang before we have printed anything.
+	 */
+	unsigned int timeout = 100000;
+
+	while (!(readl_relaxed(early_base + UTRSTAT) & UTRSTAT_TXFE) && --timeout)
 		;
+	if (!timeout)
+		return;
 	writeb_relaxed(ch, early_base + UTXH);
-	while (!(readl_relaxed(early_base + UTRSTAT) & UTRSTAT_TXFE))
-		;
 }
 
 struct earlycon_match {

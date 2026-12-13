@@ -27,7 +27,21 @@
 	};
 
 	chosen {
-		bootargs = "console=ttySAC1,115200 vmalloc=256M";
+		/*
+		 * earlyprintk=exynos,<paddr> gives output from the very first
+		 * instruction, via arch/arm64/kernel/early_printk.c, which is in
+		 * the image already (CONFIG_EARLY_PRINTK default y).  UART0 is at
+		 * 0x14C10000; it is the one the bootloader leaves initialised.
+		 *
+		 * console=ttySAC1 is kept as-is: enumerate the Samsung UARTs in
+		 * probe order and ttySAC1 is the second one probed.  If no output
+		 * appears on the usual port, try ttySAC0 / ttySAC2 -- that is a
+		 * numbering question, not a driver failure.
+		 *
+		 * never_halt / ignore_loglevel only affect verbosity; drop them
+		 * once the boot is understood.
+		 */
+		bootargs = "earlyprintk=exynos,0x14C10000 console=ttySAC1,115200 vmalloc=256M ignore_loglevel";
 	};
 
 	fixed-rate-clocks {
