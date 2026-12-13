@@ -89,3 +89,28 @@ config S5P_SLEEP
 	depends on PLAT_SAMSUNG
 	help
 	  Internal config node to apply common S5P sleep management code.
+
+config SAMSUNG_DMADEV
+	bool
+	select DMADEVICES
+	select ARM_AMBA
+	select PL330_DMA if ARCH_EXYNOS
+	help
+	  Use DMA device engine for PL330 DMAC.
+
+	  The 5433 drives its peripheral DMA (SPI, UART, I2S) through the
+	  PL330.  Without this symbol drivers/spi/spi-s3c64xx.c loses
+	  struct samsung_dma_ops (sdd->ops) and the DMA client, which is
+	  exactly what the arm64 build was failing on.  Ported from
+	  arch/arm/plat-samsung/Kconfig; ARM_AMBA is already enabled on
+	  arm64 and PL330_DMA is architecture-neutral.
+
+config S3C_ADDR_BASE
+	hex "S3C Base Address for SFR mapping"
+	default 0xFC000000
+	help
+	  Base address for S3C SFR mapping.  The device config sets
+	  0xFC000000; arch/arm/plat-samsung/include/plat/map-base.h makes
+	  S3C_ADDR_BASE an alias of this.  The arm64 copy of map-base.h
+	  hardcoded VMALLOC_START + 0xF6000000 instead, so this value was
+	  silently ignored -- see ARM64-SECURITY-CONFIG-AUDIT.md section 6.

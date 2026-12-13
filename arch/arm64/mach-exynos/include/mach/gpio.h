@@ -286,6 +286,11 @@ enum exynos5_gpio_number {
 
 #define EXYNOS5_GPIO_END	(EXYNOS5_GPZ(EXYNOS5_GPIO_Z_NR) + 1)
 
+/* NOTE(arm64): the port dropped these two, but plat/gpio-core.h and
+ * gpio-samsung.c both use S3C_GPIO_END. Values are arm32's. */
+#define S3C_GPIO_END		(EXYNOS5_GPIO_END)
+#define ARCH_NR_GPIOS		(CONFIG_SAMSUNG_GPIO_EXTRA + S3C_GPIO_END)
+
 /* actually, EXYNOS5_GPIO_END is bigger than EXYNOS4 */
 
 #define S3C_GPIO_END		(EXYNOS5_GPIO_END)

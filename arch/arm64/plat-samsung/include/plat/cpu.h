@@ -175,6 +175,12 @@ IS_SAMSUNG_CPU(exynos7580, EXYNOS7580_SOC_ID, EXYNOS7_SOC_MASK)
 
 #define EXYNOS5430_REV_0	(0x0)
 #define EXYNOS5430_REV_1_0	(0x10)
+/* NOTE(arm64): ported from arch/arm/plat-samsung/include/plat/cpu.h:
+ * the arm64 header stopped before the 5433 revs and drivers/pci/host/
+ * pci-exynos.c needs EXYNOS5433_REV_1_1. */
+#define EXYNOS5433_REV_0	(0x0)
+#define EXYNOS5433_REV_1_0	(0x10)
+#define EXYNOS5433_REV_1_1	(0x11)
 
 #if defined(CONFIG_SOC_EXYNOS5440)
 # define soc_is_exynos5440()	is_samsung_exynos5440()

@@ -989,10 +989,10 @@ void exynos_ion_sync_dmabuf_for_device(struct device *dev,
 	if (ion_buffer_need_flush_all(buffer))
 		flush_all_cpu_caches();
 	else if (!IS_ERR_OR_NULL(buffer->vaddr))
-		dmac_map_area(buffer->vaddr, size, dir);
+		__dma_map_area(buffer->vaddr, size, dir);
 	else
 		ion_device_sync(buffer->dev, buffer->sg_table,
-					dir, dmac_map_area, false);
+					dir, __dma_map_area, false);
 
 	mutex_unlock(&buffer->lock);
 }
@@ -1014,7 +1014,7 @@ void exynos_ion_sync_vaddr_for_device(struct device *dev,
 	if (size >= ION_FLUSH_ALL_HIGHLIMIT)
 		flush_all_cpu_caches();
 	else if (!IS_ERR_OR_NULL(vaddr))
-		dmac_map_area(vaddr + offset, size, dir);
+		__dma_map_area(vaddr + offset, size, dir);
 	else
 		BUG();
 }
@@ -1031,7 +1031,7 @@ void exynos_ion_sync_sg_for_device(struct device *dev, size_t size,
 		flush_all_cpu_caches();
 	else
 		ion_device_sync(ion_exynos, sgt,
-					dir, dmac_map_area, false);
+					dir, __dma_map_area, false);
 }
 EXPORT_SYMBOL(exynos_ion_sync_sg_for_device);
 
@@ -1252,7 +1252,7 @@ static long exynos_ion_sync_fd(struct ion_client *client, int fd,
 		goto err_region;
 	}
 
-	dmac_map_area((void *)addr, size, DMA_TO_DEVICE);
+	__dma_map_area((void *)addr, size, DMA_TO_DEVICE);
 
 err_region:
 	dma_buf_put(dmabuf);

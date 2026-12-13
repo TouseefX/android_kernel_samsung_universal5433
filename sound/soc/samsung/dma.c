@@ -438,7 +438,11 @@ static int dma_mmap(struct snd_pcm_substream *substream,
 				     runtime->dma_bytes);
 }
 
-static struct snd_pcm_ops dma_ops = {
+/* NOTE(arm64): 'dma_ops' is a global (struct dma_map_ops *) in
+ * arch/arm64/include/asm/dma-mapping.h, so a file-scope object of the same
+ * name conflicts. This one is static and never referenced by name outside
+ * this file's probe path. */
+static struct snd_pcm_ops s3c_dma_ops = {
 	.open		= dma_open,
 	.close		= dma_close,
 	.ioctl		= snd_pcm_lib_ioctl,
@@ -683,7 +687,7 @@ out:
 }
 
 static struct snd_soc_platform_driver samsung_asoc_platform = {
-	.ops		= &dma_ops,
+	.ops		= &s3c_dma_ops,
 	.pcm_new	= dma_new,
 	.pcm_free	= dma_free_dma_buffers,
 };

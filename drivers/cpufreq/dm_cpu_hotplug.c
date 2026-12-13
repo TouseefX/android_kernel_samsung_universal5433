@@ -26,6 +26,14 @@
 #include <linux/buffer_head.h>
 
 #include <mach/cpufreq.h>
+
+/* NOTE(arm64): mach/cpufreq.h only defines NR_CA7 when one of
+ * ARM_EXYNOS5430/5433/5422_CPUFREQ is set, but this file uses it under
+ * CONFIG_SCHED_HMP. On the 32-bit build the 5433 cpufreq symbol happens to
+ * be set; keep the same effective value so the guard mismatch cannot bite. */
+#if defined(CONFIG_SCHED_HMP) && !defined(NR_CA7)
+#define NR_CA7			4
+#endif
 #include <linux/suspend.h>
 
 #if defined(CONFIG_SOC_EXYNOS5430)

@@ -209,7 +209,9 @@ int __init psci_dt_register_idle_states(struct cpuidle_driver *drv,
 	 * initialized to psci operations. Anything else is
 	 * a recipe for mayhem.
 	 */
-	for_each_cpu(cpu, drv->cpumask) {
+	/* NOTE(arm64): 3.10's struct cpuidle_driver has no cpumask member
+	 * (added in 3.15). cpu_possible_mask is what the arm32 tree uses. */
+	for_each_cpu(cpu, cpu_possible_mask) {
 		cpu_ops_ptr = cpu_ops[cpu];
 		if (WARN_ON(!cpu_ops_ptr || strcmp(cpu_ops_ptr->name, "psci")))
 			return -EOPNOTSUPP;
@@ -223,7 +225,7 @@ int __init psci_dt_register_idle_states(struct cpuidle_driver *drv,
 		return -ENOMEM;
 	}
 
-	for_each_cpu(cpu, drv->cpumask) {
+	for_each_cpu(cpu, cpu_possible_mask) {
 		if (per_cpu(psci_power_state, cpu)) {
 			pr_warn("idle states already initialized on cpu %u\n",
 				cpu);

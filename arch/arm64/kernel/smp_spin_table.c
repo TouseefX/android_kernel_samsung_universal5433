@@ -24,6 +24,7 @@
 #include <asm/cacheflush.h>
 #include <asm/cpu_ops.h>
 #include <asm/cputype.h>
+#include <mach/pmu_cal_sys_exynos5433.h>   /* APOLLO_CPUx_CONFIGURATION */
 #include <asm/smp_plat.h>
 
 #include <asm/io.h>
@@ -60,9 +61,9 @@ static void secondary_power_up(unsigned int cpu)
 	unsigned int val = 0x000f000f;
 
 	switch (cpu) {
-		case 1: addr = EXYNOS_PMU_APOLLO_CPU1_CONFIGURATION; break;
-		case 2: addr = EXYNOS_PMU_APOLLO_CPU2_CONFIGURATION; break;
-		case 3: addr = EXYNOS_PMU_APOLLO_CPU3_CONFIGURATION; break;
+		case 1: addr = APOLLO_CPU1_CONFIGURATION; break;
+		case 2: addr = APOLLO_CPU2_CONFIGURATION; break;
+		case 3: addr = APOLLO_CPU3_CONFIGURATION; break;
 	}
 	__raw_writel(val, addr);
 }

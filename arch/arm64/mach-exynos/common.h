@@ -41,8 +41,27 @@ void combiner_init(void __iomem *combiner_base, struct device_node *np,
 extern struct smp_operations exynos_smp_ops;
 extern void exynos_cpu_die(unsigned int cpu);
 
+/* NOTE(arm64): the port dropped these two from common.h, yet common.c
+ * still defines `struct exynos_cpu_power_ops exynos_cpu;` exactly as the
+ * arm32 tree does, and pmu-exynos5433.c / pm.c fill it in. */
+struct exynos_cpu_power_ops {
+	int (*power_up)(unsigned int cpu);
+	unsigned int (*power_state)(unsigned int cpu);
+	int (*power_down)(unsigned int cpu);
+	int (*cluster_down)(unsigned int cpu);
+	unsigned int (*cluster_state)(unsigned int cpu);
+	bool (*is_last_core)(void);
+};
+extern struct exynos_cpu_power_ops exynos_cpu;
+
 extern void set_boot_flag(unsigned int cpu, unsigned int mode);
 extern void clear_boot_flag(unsigned int cpu, unsigned int mode);
 extern void cci_snoop_disable(unsigned int sif);
+
+/* NOTE(arm64): all four are defined in arch/arm64/mach-exynos/common.c
+ * and used by mach-universal5433.c. The arm32 common.h declares them;
+ * the arm64 one did not. */
+extern void exynos5_restart(char mode, const char *cmd);
+extern void exynos_init_late(void);
 
 #endif /* __ARCH_ARM_MACH_EXYNOS_COMMON_H */

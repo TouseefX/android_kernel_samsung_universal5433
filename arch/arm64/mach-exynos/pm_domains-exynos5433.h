@@ -13,6 +13,9 @@
  * published by the Free Software Foundation.
  */
 
+#include <plat/pm.h>          /* struct sleep_save / SAVE_ITEM -- the tables
+                               * below are built from these; arm32 included it
+                               * here too. */
 #include <mach/exynos-powermode.h>
 #include <mach/pm_domains.h>
 #include <mach/devfreq.h>

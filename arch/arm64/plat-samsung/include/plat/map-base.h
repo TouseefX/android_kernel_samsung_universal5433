@@ -21,11 +21,23 @@
  * we try to ensure stuff like the IRQ registers are available for
  * an single MOVS instruction (ie, only 8 bits of set data)
  */
-#ifdef CONFIG_ARM64
-#define S3C_ADDR_BASE	(VMALLOC_START + 0xF6000000)
-#else
-#define S3C_ADDR_BASE	0xF6000000
-#endif
+/* NOTE(arm64): this used to be
+ *     #ifdef CONFIG_ARM64
+ *     #define S3C_ADDR_BASE (VMALLOC_START + 0xF6000000)
+ * which pulled <asm/pgtable.h> into this header and, through
+ * asm/proc-fns.h -> mach/map.h -> map-base.h, poisoned pgtable.h's include
+ * guard so that VMALLOC_START itself was never defined (see
+ * stage2/ARM64-STATUS.md and ARM64-RUNTIME-AUDIT.md).
+ *
+ * More importantly it was the WRONG ADDRESS.  The 32-bit tree -- the kernel
+ * that actually boots this device -- defines
+ *     #define S3C_ADDR_BASE CONFIG_S3C_ADDR_BASE
+ * and the 5433 config sets CONFIG_S3C_ADDR_BASE=0xFC000000.  The 0xF6000000
+ * here is that symbol's *default*, not its value, so every S3C_ADDR()-derived
+ * register address on arm64 (PMU, UART, CMU, ...) pointed somewhere else.
+ *
+ * Use the same config value the booting kernel uses. */
+#define S3C_ADDR_BASE	CONFIG_S3C_ADDR_BASE
 
 #ifndef __ASSEMBLY__
 #define S3C_ADDR(x)	((void __iomem __force *)S3C_ADDR_BASE + (x))

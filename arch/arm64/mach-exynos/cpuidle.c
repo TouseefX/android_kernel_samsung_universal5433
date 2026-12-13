@@ -572,7 +572,10 @@ static int c2_finisher(unsigned long flags)
 	unsigned int kind = OP_TYPE_CORE;
 	unsigned int param = 0;
 
-#if defined (CONFIG_SOC_EXYNOS5430_REV_1) && defined (CONFIG_EXYNOS_CLUSTER_POWER_DOWN)
+#if defined (CONFIG_EXYNOS_CLUSTER_POWER_DOWN)
+	/* NOTE(arm64): arm32 gates this on CONFIG_SOC_EXYNOS5430_REV_1, which
+	 * this tree's Kconfig never defines (only SOC_EXYNOS5433_REV_0/1 exist),
+	 * so the declaration disappeared while the use at 'clstr' stayed. */
 	unsigned int cpuid = smp_processor_id();
 #endif
 	exynos_smc(SMC_CMD_SAVE, OP_TYPE_CORE, SMC_POWERSTATE_IDLE, 0);
