@@ -1,0 +1,73 @@
+diff --git a/kernel/manager/apk_sign.c b/kernel/manager/apk_sign.c
+index 94e45a1b..9f7aa7bc 100644
+--- a/kernel/manager/apk_sign.c
++++ b/kernel/manager/apk_sign.c
+@@ -140,15 +140,31 @@ static bool check_block(struct file *fp, loff_t *pos, loff_t block_end, u8 *matc
+         return false;
+     }
+ 
+-    char cert[CERT_MAX_LENGTH];
+-    if (!read_exact(fp, cert, certificate_size, pos, certificates_end))
++    /*
++     * NOTE(arm64): cert was a 1024-byte stack array, which made this
++     * function's frame 1168 bytes and tripped -Wframe-larger-than=1024.
++     * The buffer only ever needs certificate_size bytes, so allocate it.
++     * The allocation is bounded by certificate_size, which was already
++     * checked against both the remaining block length and CERT_MAX_LENGTH
++     * above, and it is reachable from a file whose contents an app in
++     * /data/app controls -- so the smaller stack frame matters.
++     */
++    char *cert = kmalloc(certificate_size ? certificate_size : 1, GFP_KERNEL);
++    if (!cert)
+         return false;
+ 
++    if (!read_exact(fp, cert, certificate_size, pos, certificates_end)) {
++        kfree(cert);
++        return false;
++    }
++
+     unsigned char digest[SHA256_DIGEST_SIZE];
+     if (ksu_sha256(cert, certificate_size, digest)) {
++        kfree(cert);
+         pr_info("sha256 error\n");
+         return false;
+     }
++    kfree(cert);
+ 
+     char hash_str[SHA256_DIGEST_SIZE * 2 + 1];
+     hash_str[SHA256_DIGEST_SIZE * 2] = '\0';
+diff --git a/kernel/manager/throne_tracker.c b/kernel/manager/throne_tracker.c
+index aa7ad8c9..ad68f6ef 100644
+--- a/kernel/manager/throne_tracker.c
++++ b/kernel/manager/throne_tracker.c
+@@ -170,8 +170,19 @@ void search_manager(const char *path, int depth, struct list_head *uid_data)
+     data.depth = depth;
+     list_add_tail(&data.list, &data_path_list);
+ 
+-    // we put the apk path we collected here
+-    char candidate_path[DATA_PATH_LEN];
++    /*
++     * we put the apk path we collected here
++     *
++     * NOTE(arm64): this was a DATA_PATH_LEN (384-byte) stack array, which
++     * together with struct data_path took the frame to 1168 bytes and
++     * tripped -Wframe-larger-than=1024.  It is only live inside the
++     * iteration below (memset at the top, consumed by is_manager_apk /
++     * crown_manager before the loop repeats), so it can be allocated once
++     * outside the loop and freed at the end.
++     */
++    char *candidate_path = kmalloc(DATA_PATH_LEN, GFP_KERNEL);
++    if (!candidate_path)
++        return;
+ 
+     for (i = depth; i >= 0; i--) {
+         struct data_path *pos, *n;
+@@ -238,6 +249,8 @@ void search_manager(const char *path, int depth, struct list_head *uid_data)
+                 kfree(pos);
+         }
+     }
++
++    kfree(candidate_path);
+ }
+ 
+ static bool is_uid_exist(uid_t uid, char *package, void *data)
