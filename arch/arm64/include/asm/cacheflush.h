@@ -95,6 +95,30 @@ extern void __dma_unmap_area(const void *, size_t, int);
 extern void __dma_flush_range(const void *, const void *);
 
 /*
+ * NOTE(arm64): the arm32 cache-maintenance spellings, used by code inherited
+ * from the 32-bit tree (ION) and by third-party GPU drivers (Mali Kbase/UMP).
+ *
+ * dmac_flush_range(a, b) is arch/arm/include/asm/cacheflush.h's
+ * cpu_cache.dma_flush_range -- the DMA-cache clean+invalidate over [a, b).
+ * __dma_flush_range() is the AArch64 implementation of exactly that
+ * (arch/arm64/mm/cache.S:260) and already has the same two-pointer signature,
+ * so this is an alias, not an emulation.
+ *
+ * outer_flush_range() is the L2/outer-cache operation.  AArch64 has no outer
+ * cache abstraction -- asm/outercache.h does not exist here -- and, more to the
+ * point, CONFIG_OUTER_CACHE is not set in the 32-bit kernel this port is
+ * derived from, which means outer_flush_range() was already the empty
+ * function in the kernel that actually boots on this device.  Defining it as
+ * a no-op here therefore preserves arm32 behaviour exactly rather than
+ * dropping work.
+ */
+#define dmac_flush_range(start, end)	__dma_flush_range((start), (end))
+
+#ifndef CONFIG_OUTER_CACHE
+static inline void outer_flush_range(phys_addr_t start, phys_addr_t end) { }
+#endif
+
+/*
  * Copy user data from/to a page which is mapped into a different
  * processes address space.  Really, we want to allow our "user
  * space" model to handle this.

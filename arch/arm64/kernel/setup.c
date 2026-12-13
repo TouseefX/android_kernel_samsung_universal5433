@@ -414,3 +414,12 @@ subsys_initcall(topology_init);
  */
 unsigned int system_rev;
 EXPORT_SYMBOL(system_rev);
+
+/*
+ * Same story: declared in asm/system_info.h and defined by arch/arm, never by
+ * arm64.  KernelSU's preinit blob reads them.  Zero is the no-ATAGS value.
+ */
+unsigned int system_serial_low;
+EXPORT_SYMBOL(system_serial_low);
+unsigned int system_serial_high;
+EXPORT_SYMBOL(system_serial_high);

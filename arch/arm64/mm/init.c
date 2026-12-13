@@ -434,3 +434,24 @@ static int __init keepinitrd_setup(char *__unused)
 
 __setup("keepinitrd", keepinitrd_setup);
 #endif
+
+/*
+ * NOTE(arm64): arch/arm defines this hook in arch/arm/mm/init.c; arch/arm64
+ * never did, so drivers/of/fdt.c referenced it as an undefined symbol.  The
+ * two architectures store the result differently -- arm32 in
+ * phys_initrd_start/size, arm64 directly in initrd_start/initrd_end -- so the
+ * body is the arm64 form, not a copy of the arm32 one.
+ */
+void __init early_init_dt_setup_initrd_arch(unsigned long start,
+					    unsigned long end)
+{
+	/*
+	 * arm32 stashes these in phys_initrd_start/phys_initrd_size for
+	 * bootmem_init() to reserve later.  arm64 has no such globals -- it
+	 * sets initrd_start/initrd_end directly (see early_initrd() above and
+	 * arm64_memblock_init(), which reserves the range from them).  Do that:
+	 * same effect, using the variables this architecture actually has.
+	 */
+	initrd_start = (unsigned long)__va(start);
+	initrd_end = (unsigned long)__va(end);
+}

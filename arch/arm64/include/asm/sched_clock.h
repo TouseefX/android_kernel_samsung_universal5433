@@ -9,7 +9,20 @@
 #define ASM_SCHED_CLOCK
 
 extern void sched_clock_postinit(void);
-extern void setup_sched_clock(u32 (*read)(void), int bits, unsigned long rate);
+/*
+ * NOTE(arm64): setup_sched_clock() is arch/arm/kernel/sched_clock.c's 32-bit
+ * sched clock plumbing -- a 32-bit counter with wrap handling.  AArch64 does
+ * not use it: arch/arm64/kernel/time.c derives sched_clock() from
+ * arch_timer_read_counter() and a mult/shift pair, and there is no 32-bit
+ * wrap to manage.
+ *
+ * It is referenced here only by KernelSU's preinit blob, which carries its own
+ * copy of a generic arm32-era timer probe.  Making it a no-op is correct: the
+ * clock it would install is not the one this architecture uses, and letting it
+ * run would replace a working 64-bit sched clock with a wrapping 32-bit one.
+ */
+static inline void setup_sched_clock(u32 (*read)(void), int bits,
+				     unsigned long rate) { }
 
 extern unsigned long long (*sched_clock_func)(void);
 
