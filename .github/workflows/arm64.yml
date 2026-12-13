@@ -120,6 +120,9 @@ jobs:
       - name: boot
         run: |
           set -e
+          # Don't let a missing binary look like a silent guest.
+          command -v qemu-system-aarch64 || { echo "FATAL: qemu-system-aarch64 not installed"; ls -l /usr/bin/qemu* ; exit 1; }
+          qemu-system-aarch64 --version | head -2
           timeout 120 qemu-system-aarch64 \
             -M virt -cpu cortex-a57 -smp 2 -m 512M \
             -kernel linux-6.6/arch/arm64/boot/Image \
@@ -127,9 +130,11 @@ jobs:
             -append "console=ttyAMA0 rdinit=/init" \
             -display none -serial file:serial.log \
             -monitor none -no-reboot > selftest.qemu.log 2>&1 || true
+          echo "===== qemu invocation stderr ====="
+          cat selftest.qemu.log 2>/dev/null || echo "(no qemu stderr log)"
+          echo "===== upstream serial console ====="
+          if [ -s serial.log ]; then cat serial.log; else echo "(serial.log empty or absent)"; fi
           if [ -f serial.log ]; then cp serial.log selftest.log; fi
-          echo "===== upstream console (tail) ====="
-          tail -n 30 selftest.log
 
       - name: verdict
         run: |
