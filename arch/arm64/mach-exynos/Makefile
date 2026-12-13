@@ -53,3 +53,14 @@ obj-$(CONFIG_MACH_UNIVERSAL5433) += cpu-ops-smc.o
 # arch/arm64/kernel/exynos-smc.S exports _exynos_smc, which is what this file
 # calls internally; the two are complementary, not duplicates.
 obj-$(CONFIG_ARCH_EXYNOS)      += exynos-smc.o
+
+# NOTE(arm64): pmu_cal_sys.c is 14 lines and defines the two function
+# pointers exynos_sys_powerdown_conf and exynos_central_sequencer_ctrl.  It was
+# never copied across, so pmu_cal_sys_exynos5433.o assigned to undefined
+# symbols.  Straight copy; mach/pmu.h is identical on both arches.
+obj-$(CONFIG_CAL_SYS_PWRDOWN)  += pmu_cal_sys.o
+
+# NOTE(arm64): exynos-pm.c defines exynos_lpa_exit(), which the cpuidle LPA
+# paths call.  arch/arm gates it on CONFIG_CPU_IDLE; this Makefile had no line
+# for it at all.
+obj-$(CONFIG_CPU_IDLE)         += exynos-pm.o

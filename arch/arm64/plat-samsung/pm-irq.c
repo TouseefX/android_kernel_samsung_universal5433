@@ -26,6 +26,7 @@
  */
 
 #include <linux/kernel.h>
+#include <linux/io.h>
 #include <linux/errno.h>
 #include <linux/irq.h>
 #include <linux/export.h>
@@ -99,6 +100,41 @@ EXPORT_SYMBOL(s3c_irqext_wake);
  * Keep the symbol (mach-exynos/common.c calls it) and the banner, but do not
  * call suspend_set_ops() until there is something real to register.
  */
+
+/*
+ * Register save/restore helpers.  These are pure bookkeeping over a
+ * struct sleep_save array -- read a register, later write it back -- and carry
+ * no arm32-specific assumption, so they are safe to provide here.  What is NOT
+ * provided is the suspend_ops table that would call them: that path is still
+ * unported and would operate on the static mappings that do not exist.
+ */
+void s3c_pm_do_save(struct sleep_save *ptr, int count)
+{
+	for (; count > 0; count--, ptr++) {
+		ptr->val = __raw_readl(ptr->reg);
+		pr_debug("saved %p value %08lx\n", ptr->reg, ptr->val);
+	}
+}
+EXPORT_SYMBOL(s3c_pm_do_save);
+
+void s3c_pm_do_restore(struct sleep_save *ptr, int count)
+{
+	for (; count > 0; count--, ptr++) {
+		printk(KERN_DEBUG "restore %p (restore %08lx, was %08x)\n",
+		       ptr->reg, ptr->val, __raw_readl(ptr->reg));
+
+		__raw_writel(ptr->val, ptr->reg);
+	}
+}
+EXPORT_SYMBOL(s3c_pm_do_restore);
+
+void s3c_pm_do_restore_core(struct sleep_save *ptr, int count)
+{
+	for (; count > 0; count--, ptr++)
+		__raw_writel(ptr->val, ptr->reg);
+}
+EXPORT_SYMBOL(s3c_pm_do_restore_core);
+
 int __init s3c_pm_init(void)
 {
 	printk("S3C Power Management, Copyright 2004 Simtec Electronics\n");

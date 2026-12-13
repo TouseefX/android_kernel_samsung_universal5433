@@ -90,6 +90,17 @@ static const char name_exynos5440[] = "EXYNOS5440";
  * samsung_cpu_id, which is what soc_is_exynos5433() reads.
  */
 
+unsigned long xxti_f = 0, xusbxti_f = 0;
+
+/*
+ * NOTE(arm64): the CPU power/cluster operations table.  pmu-exynos5433.c fills
+ * these function pointers in and pm.c / exynos-powermode*.c call through them.
+ * It was accidentally dropped from here when the dead cpu_ids[] block was
+ * removed -- it happened to sit inside the lines being deleted -- which showed
+ * up as 'undefined reference to exynos_cpu'.
+ */
+struct exynos_cpu_power_ops exynos_cpu;
+
 /* Initial IO mappings */
 
 static struct map_desc exynos_iodesc[] __initdata = {
