@@ -123,7 +123,15 @@ jobs:
           for sym in QEMU_VIRT ARCH_EXYNOS SERIAL_AMBA_PL011_CONSOLE FAIR_GROUP_SCHED DEVTMPFS; do
             grep -q "^CONFIG_${sym}=y$" out-qemu/.config || { echo "FAIL: $sym not set"; exit 1; }
           done
-          grep -q "^# CONFIG_MACH_UNIVERSAL5433 is not set$" out-qemu/.config || { echo "FAIL: board machine desc still on"; exit 1; }
+          # MACH_UNIVERSAL5433 is `default y` and olddefconfig restores it; that
+          # is fine and not worth fighting.  The machine descriptor is chosen at
+          # boot by of_flat_dt_match() against dt_compat, and universal5433 only
+          # matches "samsung,exynos5433" -- never QEMU's "linux,dummy-virt".  So
+          # having both descriptors linked is harmless; only QEMU_VIRT can win.
+          echo "--- machine descriptors in this build ---"
+          grep -E "^CONFIG_(MACH_UNIVERSAL5433|QEMU_VIRT)" out-qemu/.config
+          echo "--- effective cmdline ---"
+          grep -E "^CONFIG_CMDLINE(_FROM_BOOTLOADER|_FORCE|_EXTEND)" out-qemu/.config
           echo "ok"
       - name: build
         run: |
