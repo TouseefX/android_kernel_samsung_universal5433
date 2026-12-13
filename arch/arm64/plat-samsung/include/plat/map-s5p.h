@@ -120,4 +120,10 @@
 #define S3C_UART_OFFSET		(0x400)
 #endif
 
+/* NOTE(arm64): the arm32 header ends with this include; the arm64
+ * copy dropped it, so S3C24XX_PA_GPIO / S3C64XX_VA_GPIO never
+ * reached mach/map.h and drivers/gpio/gpio-samsung.c.
+ * The include guard above also says MAP_S7P -- a copy/paste slip. */
+#include <plat/map-s3c.h>
+
 #endif /* __ASM_PLAT_MAP_S5P_H */

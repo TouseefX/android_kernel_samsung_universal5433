@@ -54,6 +54,8 @@
 #include <plat/fb-core.h>
 #include <plat/fimc-core.h>
 #include <plat/iic-core.h>
+#include <mach/map.h>   /* S3C_VA_USB_HSPHY etc: reaches
+                        * plat/map-s5p.h -> plat/map-s3c.h */
 #include <plat/tv-core.h>
 #include <plat/spi-core.h>
 #include <plat/regs-serial.h>

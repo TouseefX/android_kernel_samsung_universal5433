@@ -2,6 +2,9 @@
 #include <linux/pm.h>
 #include <linux/io.h>
 #include <asm/cacheflush.h>
+#include <asm/system_misc.h>   /* arm_pm_restart; the arm32 build got
+                                 * this transitively via asm/system.h,
+                                 * which does not exist on arm64 */
 #include <mach/regs-pmu.h>
 #include <linux/gpio.h>
 #ifdef CONFIG_OF

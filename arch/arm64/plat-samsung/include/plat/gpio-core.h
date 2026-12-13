@@ -14,6 +14,12 @@
 #ifndef __PLAT_SAMSUNG_GPIO_CORE_H
 #define __PLAT_SAMSUNG_GPIO_CORE_H
 
+/* NOTE(arm64): this header uses S3C_GPIO_END / ARCH_NR_GPIOS but (like the
+ * arm32 copy) includes nothing itself -- on arm32 every user happened to
+ * pull <mach/gpio.h> first. Make the dependency explicit so it does not
+ * depend on include order. */
+#include <mach/gpio.h>
+
 #define GPIOCON_OFF	(0x00)
 #define GPIODAT_OFF	(0x04)
 

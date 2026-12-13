@@ -37,6 +37,11 @@
 #include <asm/tlb.h>
 #include <asm/memblock.h>
 #include <asm/mmu_context.h>
+#include <asm/pgtable.h>   /* PAGE_SHIFT, PUD_SIZE, struct page:
+                              * VMALLOC_END -> VMEMMAP_SIZE -> ALIGN()
+                              * needs all three. kernel.h alone is not
+                              * enough once <linux/mm.h> stops arriving
+                              * through <asm/tlb.h>. */
 
 #include "mm.h"
 
