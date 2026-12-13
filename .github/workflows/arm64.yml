@@ -28,6 +28,23 @@ jobs:
               exynos5433-gts210ltexx.dts -o gts210.i
           dtc -I dts -O dtb -f -o gts210.dtb gts210.i
           ls -l gts210.dtb
+          # Sanity check: the early console is worthless if the command line
+          # does not carry earlyprintk=, so fail loudly rather than ship a
+          # silent image.
+          if ! grep -q 'earlyprintk=exynos' gts210.i; then
+            echo "ERROR: earlyprintk= missing from /chosen/bootargs"; exit 1
+          fi
+          echo "earlyprintk present in bootargs:"
+          grep -o 'bootargs = \"[^\"]*\"' gts210.i
+      # A kernel and its matching device tree have to be flashed together.
+      # The dtb used to be built in this job and then dropped, which left the
+      # image unusable for anyone testing on the device.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gts210-dtb
+          path: arch/arm64/boot/dts/gts210/gts210.dtb
+          if-no-files-found: warn
 
   fullbuild:
     name: full arm64 kernel build (-k)
