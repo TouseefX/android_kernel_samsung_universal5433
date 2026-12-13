@@ -125,7 +125,9 @@ jobs:
             -kernel linux-6.6/arch/arm64/boot/Image \
             -initrd ir.cpio.gz \
             -append "console=ttyAMA0 rdinit=/init" \
-            -nographic -no-reboot > selftest.log 2>&1 || true
+            -display none -serial file:serial.log \
+            -monitor none -no-reboot > selftest.qemu.log 2>&1 || true
+          if [ -f serial.log ]; then cp serial.log selftest.log; fi
           echo "===== upstream console (tail) ====="
           tail -n 30 selftest.log
 
@@ -226,9 +228,15 @@ jobs:
             -kernel out-qemu/arch/arm64/boot/Image \
             -initrd ci/initramfs.cpio.gz \
             -append "console=ttyAMA0 earlyprintk=pl011,0x9000000 rdinit=/init panic=-1" \
-            -nographic -no-reboot \
+            -display none -serial file:qemu-serial.log \
+            -monitor none -no-reboot \
             -d int,guest_errors -D qemu-int.log \
             > qemu-console.log 2>&1 || true
+          # -nographic muxes the serial port through stdin/stdout and needs a
+          # TTY; GitHub Actions gives it a pipe, so the guest's serial output
+          # was being discarded.  That is why upstream 6.6 also printed
+          # nothing.  Write the serial port straight to a file instead.
+          if [ -f qemu-serial.log ]; then cp qemu-serial.log qemu-console.log; fi
           echo "===== console tail ====="
           tail -n 60 qemu-console.log
           echo "========================"
@@ -266,8 +274,10 @@ jobs:
           name: qemu-smoke-log
           path: |
             qemu-console.log
+            qemu-serial.log
             qemu-int.log
             qemu-build.log
+            selftest.log
           if-no-files-found: warn
 
   fullbuild:
