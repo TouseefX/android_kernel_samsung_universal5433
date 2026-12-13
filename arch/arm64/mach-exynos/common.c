@@ -79,13 +79,22 @@ static const char name_exynos5440[] = "EXYNOS5440";
 
 /*
  * NOTE(arm64): cpu_ids[] and the five exynos*_map_io() handlers it referenced
- * were removed here.  On arm32 this table is the CPU-id dispatch behind
- * s3c_init_cpu(), and its ->map_io() callbacks are what populate the static
- * S3C/S5P register windows through iotable_init().  On arm64 iotable_init()
- * is a no-op (asm/mach/map.h:58) -- the window it targets does not exist --
- * so every one of those callbacks was dead, while still dragging
- * s3c_device_i2c0, exynos4_uart_resources and s3c24xx_init_uartdevs into the
- * vmlinux link.  This is the origin of audit section 6.
+ * were removed here, on the stated grounds that "iotable_init() is a no-op on
+ * arm64 (asm/mach/map.h:58)".  That reason is WRONG and this note is the
+ * origin of the same claim in stage2/ARM64-SECURITY-CONFIG-AUDIT.md section 6.
+ *
+ * asm/mach/map.h:58 is inside "#else /* !CONFIG_MMU */".  With CONFIG_MMU=y,
+ * which this build sets, iotable_init() expands to the real function at
+ * arch/arm64/mm/mmu.c:909, which create_mapping()s each entry and registers it
+ * with add_static_vm_early() exactly as arm32 does.  The declarations are
+ * identical on both arches.
+ *
+ * So the callbacks were not dead, and removing them removed the only caller of
+ * every SoC iodesc table: nothing below exynos_iodesc[] (chipid) was ever
+ * installed again.  The removal was still *mostly* right for the other
+ * reasons -- exynos4_uart_resources, s3c_device_i2c0 and s3c24xx_init_uartdevs
+ * genuinely do not exist on arm64 -- but the 5433 needs its own table, which is
+ * why exynos5433_map_io() is reinstated below and called from exynos_init_io().
  *
  * CPU identification itself is unaffected: s5p_init_cpu() sets
  * samsung_cpu_id, which is what soc_is_exynos5433() reads.
@@ -1031,6 +1040,31 @@ int __init exynos_fdt_map_chipid(unsigned long node, const char *uname,
  * register the standard cpu IO areas
  */
 
+/*
+ * NOTE(arm64): the SoC's own register windows.
+ *
+ * arch/arm reaches this through s3c_init_cpu(), which looks samsung_cpu_id up
+ * in cpu_ids[] and calls that entry's ->map_io(); for a 5433 that is
+ * exynos5433_map_io(), a single iotable_init() of exynos5433_iodesc0[].
+ * s3c_init_cpu()/cpu_ids[] were dropped from the arm64 port, and with them the
+ * only caller of every SoC iodesc table -- so nothing below exynos_iodesc[]
+ * (chipid) was ever installed.
+ *
+ * That is not fatal at boot: UART, PMU and SYSRAM are driven through DT-provided
+ * bases and ioremap() by the time drivers probe, and iotable_init() itself works
+ * on arm64 (arch/arm64/mm/mmu.c:909, a real create_mapping() -- the "no-op" note
+ * that used to be here referred to the CONFIG_MMU=n stub in asm/mach/map.h).
+ * It IS fatal for anything that goes straight at S5P_VA_* before a driver has
+ * ioremapped its own registers, which is the whole suspend path
+ * (pm-exynos5433.c, pm.c, exynos-pm.c, cpuidle-exynos5433.c, pm_domains).
+ *
+ * The arm64 tables are already present; all they lacked was this call.
+ */
+static void __init exynos5433_map_io(void)
+{
+	iotable_init(exynos5433_iodesc0, ARRAY_SIZE(exynos5433_iodesc0));
+}
+
 void __init exynos_init_io(struct map_desc *mach_desc, int size)
 {
 	debug_ll_io_init();
@@ -1049,11 +1083,18 @@ void __init exynos_init_io(struct map_desc *mach_desc, int size)
 	s5p_init_cpu(S5P_VA_CHIPID);
 
 	/*
+	 * NOTE(arm64): stands in for the s3c_init_cpu() call that used to be
+	 * here and, for this SoC, installed exynos5433_iodesc0[].  See the note
+	 * on exynos5433_map_io() below.
+	 */
+	if (soc_is_exynos5433())
+		exynos5433_map_io();
+
+	/*
 	 * NOTE(arm64): this used to call s3c_init_cpu(), which looks the id up
-	 * in cpu_ids[] and invokes that entry's ->map_io().  On arm64 there is
-	 * nothing for ->map_io() to do: iotable_init() is a no-op
-	 * (asm/mach/map.h:58) because the static VA window it would populate
-	 * does not exist on AArch64 -- this is the root of audit section 6.
+	 * in cpu_ids[] and invokes that entry's ->map_io().  The rest of that
+	 * dispatch is genuinely arm32-only (init_uarts, s3c_device_i2c0), but
+	 * the ->map_io() step is not -- see exynos5433_map_io() below.
 	 * The call was still pulling four symbols into the link that are only
 	 * reachable through it: exynos_smc (via mach/smc.h in this file),
 	 * s3c_device_i2c0 and exynos4_uart_resources (exynos4_map_io ->
@@ -1061,10 +1102,13 @@ void __init exynos_init_io(struct map_desc *mach_desc, int size)
 	 * exynos4_init_uarts).  None of those exist on arm64 and none of them
 	 * could have had an effect if they did.
 	 *
-	 * Dropping the call is a no-op at runtime, because every ->map_io() in
-	 * cpu_ids[] bottoms out in iotable_init().  soc_is_exynos5433() and
-	 * friends still work: they read samsung_cpu_id, which s5p_init_cpu()
-	 * above has already set.
+	 * Dropping the call is NOT a no-op at runtime: every ->map_io() in
+	 * cpu_ids[] bottoms out in iotable_init(), and iotable_init() works on
+	 * arm64 (see the corrected note near the top of this file).  That is
+	 * exactly why the 5433's table has to be installed explicitly by
+	 * exynos5433_map_io() above.  soc_is_exynos5433() and friends still
+	 * work: they read samsung_cpu_id, which s5p_init_cpu() above has
+	 * already set.
 	 */
 }
 
