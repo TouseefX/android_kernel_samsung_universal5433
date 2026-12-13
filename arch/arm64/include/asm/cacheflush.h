@@ -118,8 +118,17 @@ extern void __dma_flush_range(const void *, const void *);
  * implementation is __dma_unmap_area() (arch/arm64/mm/cache.S:293).  The ION
  * import calls the arm32 name.  Same rename-without-updating-callers pattern
  * as arch_timer_reg_write and exynos_smc.
+ *
+ * This is a function rather than a macro because exynos_ion.c:1069 passes it
+ * to ion_device_sync() as a function pointer, which a macro cannot satisfy.
+ * arm32 does the same thing: it exports a real dmac_unmap_area() alongside the
+ * cpu_cache.dma_unmap_area macro (arch/arm/include/asm/cacheflush.h:144,165).
+ * The signature matches arm32's, so the driver needs no change.
  */
-#define dmac_unmap_area(start, size, dir)	__dma_unmap_area((start), (size), (dir))
+static inline void dmac_unmap_area(const void *start, size_t size, int dir)
+{
+	__dma_unmap_area(start, size, dir);
+}
 
 #ifndef CONFIG_OUTER_CACHE
 static inline void outer_flush_range(phys_addr_t start, phys_addr_t end) { }
