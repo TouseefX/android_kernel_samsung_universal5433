@@ -141,12 +141,15 @@ jobs:
       - name: boot under qemu
         run: |
           set -e
+          # -d int -D qemu-int.log logs exception vectors, so a silent hang can
+          # be distinguished from "never started" and from a fault loop.
           timeout 180 qemu-system-aarch64 \
             -M virt -cpu cortex-a57 -smp 2 -m 512M \
             -kernel out-qemu/arch/arm64/boot/Image \
             -initrd ci/initramfs.cpio.gz \
             -append "console=ttyAMA0 earlyprintk=pl011,0x9000000 rdinit=/init panic=-1" \
             -nographic -no-reboot \
+            -d int,guest_errors -D qemu-int.log \
             > qemu-console.log 2>&1 || true
           echo "===== console tail ====="
           tail -n 60 qemu-console.log
@@ -155,7 +158,15 @@ jobs:
       - name: assert it actually booted
         run: |
           set -e
-          fail() { echo "FAIL: $1"; echo "--- full console ---"; cat qemu-console.log; exit 1; }
+          fail() {
+            echo "FAIL: $1"
+            echo "--- serial console (${CONSOLE_BYTES:-?} bytes) ---"
+            cat qemu-console.log
+            echo "--- last exception vectors ---"
+            tail -n 40 qemu-int.log 2>/dev/null || echo "(no qemu-int.log)"
+            exit 1
+          }
+          CONSOLE_BYTES=$(wc -c < qemu-console.log)
 
           # The kernel must have produced output at all.  Silence is the exact
           # failure mode we are testing for.
@@ -177,6 +188,7 @@ jobs:
           name: qemu-smoke-log
           path: |
             qemu-console.log
+            qemu-int.log
             qemu-build.log
           if-no-files-found: warn
 
