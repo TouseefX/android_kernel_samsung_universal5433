@@ -83,8 +83,8 @@ static const char name_exynos5440[] = "EXYNOS5440";
  * arm64 (asm/mach/map.h:58)".  That reason is WRONG and this note is the
  * origin of the same claim in stage2/ARM64-SECURITY-CONFIG-AUDIT.md section 6.
  *
- * asm/mach/map.h:58 is inside "#else /* !CONFIG_MMU */".  With CONFIG_MMU=y,
- * which this build sets, iotable_init() expands to the real function at
+ * asm/mach/map.h:58 is inside the #else branch of #ifdef CONFIG_MMU, and this
+ * build sets CONFIG_MMU=y, so iotable_init() expands to the real function at
  * arch/arm64/mm/mmu.c:909, which create_mapping()s each entry and registers it
  * with add_static_vm_early() exactly as arm32 does.  The declarations are
  * identical on both arches.
