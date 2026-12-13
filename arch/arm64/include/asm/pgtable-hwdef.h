@@ -44,6 +44,20 @@
  */
 #define PGDIR_SHIFT		((PAGE_SHIFT - 3) * CONFIG_PGTABLE_LEVELS + 3)
 #define PGDIR_SIZE		(_AC(1, UL) << PGDIR_SHIFT)
+
+/* NOTE(arm64): with fewer than 4 levels there is no PUD.  Upstream folds
+ * it with asm-generic/pgtable-nopud.h, but this tree folds pud_t through
+ * pgtable-types.h instead, so including nopud.h here would clash on the
+ * typedef.  Take only the size macros it would have provided --
+ * VMALLOC_END -> VMEMMAP_SIZE -> ALIGN(x, PUD_SIZE) needs them, and with
+ * a folded PUD, PUD_SIZE is PGDIR_SIZE by definition. */
+#if CONFIG_PGTABLE_LEVELS <= 3
+#define PUD_SHIFT		PGDIR_SHIFT
+#define PUD_SIZE		(1UL << PUD_SHIFT)
+#define PUD_MASK		(~(PUD_SIZE - 1))
+#define PTRS_PER_PUD		1
+#endif
+
 #define PGDIR_MASK		(~(PGDIR_SIZE-1))
 #define PTRS_PER_PGD		(1 << (VA_BITS - PGDIR_SHIFT))
 
