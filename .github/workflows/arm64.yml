@@ -77,12 +77,24 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq make bc bison flex libssl-dev libelf-dev \
-                                     gcc-aarch64-linux-gnu cpio qemu-system-arm
+                                     cpio qemu-system-arm
+      # Use the SAME toolchain as the device build.  Two reasons:
+      #  * arch/arm64/mm/proc.S uses the .section syntax
+      #        .section ".text.init", #alloc, #execinstr
+      #    which binutils 4.9 accepts and modern binutils rejects ("junk at end
+      #    of line").  gcc-aarch64-linux-gnu on ubuntu-latest is too new.
+      #  * a smoke test compiled by a different compiler than the device build
+      #    is not testing the device build.
+      - name: toolchain
+        run: |
+          git clone --depth=1 -b cm-14.1 \
+            https://github.com/CyanogenMod/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9.git tc
+          echo "$PWD/tc/bin" >> $GITHUB_PATH
 
       - name: configure qemu-virt
         run: |
           set -e
-          export ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-
+          export ARCH=arm64 CROSS_COMPILE=aarch64-linux-android-
           # Start from the device config, which is known to compile, rather
           # than a hand-written one.  A minimal config changes #ifdef branches
           # across the tree (Samsung's core.c needs FAIR_GROUP_SCHED, and some
@@ -98,9 +110,12 @@ jobs:
           $C --file out-qemu/.config -e QEMU_VIRT
           $C --file out-qemu/.config -e ARCH_EXYNOS
           $C --file out-qemu/.config -e ARCH_EXYNOS5
-          # Nothing Samsung-specific can probe without hardware, and each one
-          # that tries slows the boot or hangs on a missing clock/regulator.
-          $C --file out-qemu/.config -d SOC_EXYNOS5433
+          # SOC_EXYNOS5433 stays ON.  Turning it off cascades: kernel/cpu.c
+          # uses NR_CA7/NR_CA15 under CONFIG_ARM_EXYNOS_MP_CPUFREQ, but those
+          # are only defined in mach/cpufreq.h when an EXYNOS54xx_CPUFREQ is
+          # selected -- which SOC_EXYNOS5433 selects.  Leaving it on costs
+          # nothing at boot: every driver it registers fails to probe against a
+          # device tree with no matching nodes, which is harmless.
           $C --file out-qemu/.config -d EXYNOS_ASV
           $C --file out-qemu/.config -d TIMA_RKP
           $C --file out-qemu/.config -d SEC_DEBUG
@@ -136,7 +151,7 @@ jobs:
       - name: build
         run: |
           set -e
-          export ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-
+          export ARCH=arm64 CROSS_COMPILE=aarch64-linux-android-
           make -j$(nproc) O=out-qemu Image 2>&1 | tee qemu-build.log
           ls -l out-qemu/arch/arm64/boot/Image
 
