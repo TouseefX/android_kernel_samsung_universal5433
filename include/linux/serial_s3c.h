@@ -277,7 +277,9 @@ struct uart_port;
 */
 
 typedef void (*s3c_wake_peer_t)(struct uart_port *port);
+#ifdef CONFIG_SERIAL_SAMSUNG_UARTS
 extern s3c_wake_peer_t s3c2410_serial_wake_peer[CONFIG_SERIAL_SAMSUNG_UARTS];
+#endif
 
 struct s3c2410_uartcfg {
 	unsigned char	   hwport;	 /* hardware port number */

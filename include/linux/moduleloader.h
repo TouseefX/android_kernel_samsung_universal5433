@@ -45,7 +45,9 @@ static inline int apply_relocate(Elf_Shdr *sechdrs,
 				 unsigned int relsec,
 				 struct module *me)
 {
-	printk(KERN_ERR "module %s: REL relocation unsupported\n", me->name);
+	/* CONFIG_MODULES is off, so struct module is incomplete here and
+	 * nothing can call this. Report without dereferencing me. */
+	printk(KERN_ERR "module relocation unsupported (no module support)\n");
 	return -ENOEXEC;
 }
 #endif

@@ -71,13 +71,16 @@ static void __init universal5433_reserve(void)
 #endif
 }
 DT_MACHINE_START(UNIVERSAL5433, "UNIVERSAL5433")
-	.init_irq	= exynos5_init_irq,
+	/* arm64 is DT-only: arch/arm64/kernel/setup.c never calls init_irq
+	 * or init_time -- the irqchip and clocksource come from the DT. The
+	 * arm32 machine descriptor set them here, but on arm64 they are dead
+	 * pointers, and neither exynos5_init_irq() nor exynos_init_time()
+	 * exists in the arm64 tree. */
 	.smp		= smp_ops(exynos_smp_ops),
 	.map_io		= universal5433_dt_map_io,
 	.init_early	= universal5433_dt_init_early,
 	.init_machine	= universal5433_dt_machine_init,
 	.init_late	= exynos_init_late,
-	.init_time	= exynos_init_time,
 	.dt_compat	= universal5433_dt_compat,
 	.restart        = exynos5_restart,
 	.reserve	= universal5433_reserve,

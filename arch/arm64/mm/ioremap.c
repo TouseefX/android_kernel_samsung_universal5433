@@ -112,9 +112,10 @@ EXPORT_SYMBOL_GPL(pci_ioremap_io);
 #endif
 
 /*
- * Must be called after early_fixmap_init
+ * NOTE(arm64): early_ioremap_init() is provided as a static inline no-op by
+ * include/asm-generic/early_ioremap.h when CONFIG_GENERIC_EARLY_IOREMAP is
+ * set (as it is here). Defining a real __init function with the same name
+ * is a redefinition. Nothing in this tree calls early_ioremap_setup() from
+ * here -- arch/arm64/kernel/setup.c calls early_ioremap_init() and gets the
+ * generic no-op, exactly as the 32-bit build does.
  */
-void __init early_ioremap_init(void)
-{
-	early_ioremap_setup();
-}

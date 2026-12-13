@@ -465,8 +465,10 @@ static int __init atomic_pool_init(void)
 		if (ret)
 			goto remove_mapping;
 
+		/* 3.10 predates gen_pool_first_fit_order_align (3.13);
+		 * gen_pool_first_fit honours the same alignment data. */
 		gen_pool_set_algo(atomic_pool,
-				  gen_pool_first_fit_order_align,
+				  gen_pool_first_fit,
 				  (void *)PAGE_SHIFT);
 
 		pr_info("DMA: preallocated %zu KiB pool for atomic allocations\n",

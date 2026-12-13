@@ -46,3 +46,46 @@ config S5P_PM
 	depends on PLAT_SAMSUNG
 	help
 	  Common code for power management support on S5P and newer SoCs.
+
+config S3C_GPIO_SPACE
+	int "Space between gpio banks"
+	depends on PLAT_SAMSUNG
+	default 0
+	help
+	  Add a number of spare GPIO entries between banks. Used to
+	  allow GPIOs to be added without renumbering userspace.
+
+config S3C_GPIO_TRACK
+	bool
+	depends on PLAT_SAMSUNG
+	help
+	  Internal option for tracking GPIO allocations.
+
+config S5P_GPIO_DRVSTR
+	bool
+	depends on PLAT_SAMSUNG
+	help
+	  Drive strength configuration support for S5P GPIO.
+
+config SAMSUNG_GPIOLIB_4BIT
+	bool
+	depends on PLAT_SAMSUNG
+	help
+	  Internal configuration node for 4-bit external GPIO interrupts.
+
+config PLAT_S5P
+	bool
+	depends on ARCH_EXYNOS
+	default y
+	select PLAT_SAMSUNG
+	select S3C_GPIO_TRACK
+	select S5P_GPIO_DRVSTR
+	select SAMSUNG_GPIOLIB_4BIT
+	help
+	  Platform support for Samsung S5P and newer SoCs.
+
+config S5P_SLEEP
+	bool
+	depends on PLAT_SAMSUNG
+	help
+	  Internal config node to apply common S5P sleep management code.

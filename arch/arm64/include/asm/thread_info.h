@@ -136,6 +136,9 @@ static inline struct thread_info *current_thread_info(void)
 #define TIF_RESTORE_SIGMASK	20
 #define TIF_SINGLESTEP		21
 #define TIF_32BIT		22	/* 32bit process */
+/* NOTE(arm64): kernel/exit.c (identical to the 32-bit branch) sets this;
+ * arch/arm uses 23 and 23 is unused here. */
+#define TIF_MM_RELEASED		23	/* task MM has been released */
 #define TIF_MEMALLOC		29	/* allocating pages now */
 
 #define _TIF_SIGPENDING		(1 << TIF_SIGPENDING)

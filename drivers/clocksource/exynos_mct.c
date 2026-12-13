@@ -525,18 +525,14 @@ static void __init exynos4_timer_resources(struct device_node *np, void __iomem 
 #endif /* CONFIG_LOCAL_TIMERS */
 }
 
-static struct delay_timer mct_delay_timer;
-
-static unsigned long exynos_mct_read_current_timer(void)
-{
-	return (unsigned long)exynos4_read_sched_clock();
-}
-
+/* NOTE(arm64): arm32 registers a delay timer here (struct delay_timer and
+ * register_current_timer_delay() come from arch/arm/include/asm/delay.h).
+ * arch/arm64/lib/delay.c derives udelay/ndelay from get_cycles() -- the
+ * architected counter -- so there is no delay timer to register and the
+ * struct does not exist. exynos4_timer_delay_init() below is a no-op on
+ * arm64 rather than an untested re-implementation of 32-bit delay loops. */
 static void __init exynos4_timer_delay_init(void)
 {
-	mct_delay_timer.read_current_timer = &exynos_mct_read_current_timer;
-	mct_delay_timer.freq = clk_rate;
-	register_current_timer_delay(&mct_delay_timer);
 }
 
 void __init mct_init(void __iomem *base, int irq_g0, int irq_l0, int irq_l1)

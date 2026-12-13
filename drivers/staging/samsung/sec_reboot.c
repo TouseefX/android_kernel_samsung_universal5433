@@ -2,7 +2,6 @@
 #include <linux/pm.h>
 #include <linux/io.h>
 #include <asm/cacheflush.h>
-#include <asm/system.h>
 #include <mach/regs-pmu.h>
 #include <linux/gpio.h>
 #ifdef CONFIG_OF

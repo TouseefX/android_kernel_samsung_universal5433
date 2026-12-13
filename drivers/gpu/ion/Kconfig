@@ -1,6 +1,6 @@
 menuconfig ION
 	tristate "Ion Memory Manager"
-	depends on ARM
+	depends on ARM || ARM64
 	select GENERIC_ALLOCATOR
 	select DMA_SHARED_BUFFER
 	help

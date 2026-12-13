@@ -959,6 +959,11 @@ idle:
 
 #if defined (CONFIG_EXYNOS_CPUIDLE_C2)
 #if defined (CONFIG_EXYNOS_CLUSTER_POWER_DOWN)
+/* NOTE(arm64): originally guarded by CONFIG_ARM_EXYNOS_MP_CPUFREQ, but the
+ * variable is read from paths guarded only by CONFIG_SCHED_HMP (cpuidle.c)
+ * or unguarded (cpuidle-exynos5433.c). That config does not resolve on arm64
+ * (ARM_EXYNOS_MP_CPUFREQ depends on SCHED_HMP which is y, yet olddefconfig
+ * leaves it unset), so the definition disappeared while the uses stayed. */
 #ifdef CONFIG_ARM_EXYNOS_MP_CPUFREQ
 static bool disabled_cluster_power_down = false;
 
@@ -966,6 +971,10 @@ static void exynos_disable_c3_idle(bool disable)
 {
 	disabled_cluster_power_down = disable;
 }
+#else
+/* declared __maybe_unused so the build stays warning-clean when no
+ * caller exists; arm64 must still be able to compile the idle path. */
+static bool disabled_cluster_power_down __maybe_unused = false;
 #endif
 
 #ifdef CONFIG_EXYNOS_DECON_DISPLAY

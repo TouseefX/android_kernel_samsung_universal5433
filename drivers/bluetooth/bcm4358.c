@@ -35,7 +35,6 @@
 #include <linux/of.h>
 #include <linux/serial_s3c.h>
 
-#include <asm/mach-types.h>
 
 #include <mach/gpio.h>
 #include <plat/gpio-cfg.h>
