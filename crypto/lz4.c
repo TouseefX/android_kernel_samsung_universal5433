@@ -97,11 +97,16 @@ static int __lz4_decompress_crypto(const u8 *src, unsigned int slen,
 {
 	int out_len;
 
-#if defined(CONFIG_ARM64) && defined(CONFIG_KERNEL_MODE_NEON)
-	out_len = LZ4_arm64_decompress_safe(src, dst, slen, *dlen, false);
-#else
+	/*
+	 * NOTE(arm64): this branch called LZ4_arm64_decompress_safe(), a
+	 * NEON-accelerated variant that exists in the 7420 tree but was
+	 * never carried into this one -- there is no definition anywhere
+	 * in the repository, so vmlinux failed to link.  Using the generic
+	 * decompressor is correct, just slower; LZ4 is not used for zram or
+	 * the boot image here (CONFIG_KERNEL_LZ4 is not set), so the only
+	 * consumers are the crypto api tests.
+	 */
 	out_len = LZ4_decompress_safe(src, dst, slen, *dlen);
-#endif
 
 	if (out_len < 0)
 		return -EINVAL;
