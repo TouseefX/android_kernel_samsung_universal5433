@@ -6,6 +6,11 @@ on:
     paths:
       - 'arch/arm64/**'
       - 'arm64/**'
+      - 'patches/**'
+      - 'drivers/**'
+      - 'sound/**'
+      - 'fs/**'
+      - 'security/**'
       - '.github/workflows/arm64.yml'
 
 jobs:
@@ -31,6 +36,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { submodules: recursive }
+      # The two KernelSU stack-frame fixes live in the BakaSU submodule, which
+      # this account can only read (push: false), so they are carried as a patch
+      # and applied after checkout.  The submodule is pinned, so the patch is
+      # reproducible; if the pin ever moves and the patch stops applying, fail
+      # here rather than silently building without the fix.
+      - name: KernelSU stack-frame fixes
+        run: |
+          set -e
+          cd KernelSU
+          git apply -v ../patches/kernelsu-frame-fixes.patch
+          echo "--- applied; verifying the stack frames shrank ---"
+          grep -n "char \*cert = kmalloc" kernel/manager/apk_sign.c
+          grep -n "char \*candidate_path = kmalloc" kernel/manager/throne_tracker.c
+          ! grep -n "char cert\[CERT_MAX_LENGTH\]" kernel/manager/apk_sign.c
+          ! grep -n "char candidate_path\[DATA_PATH_LEN\]" kernel/manager/throne_tracker.c
+
       - name: deps
         run: |
           sudo apt-get update -qq
