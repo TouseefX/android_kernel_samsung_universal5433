@@ -244,6 +244,19 @@ do_file(char const *const fname)
 	case EM_ARM:
 	case EM_MIPS:
 		break;
+	/*
+	 * NOTE(arm64): arm64 was missing from this switch entirely, so
+	 * sortextable aborted the build with "unrecognized e_machine 183" even
+	 * though the kernel itself had linked successfully.  That is the very
+	 * last step of `make vmlinux` (scripts/link-vmlinux.sh:214), so the
+	 * failure looks like a link error and is not one.
+	 *
+	 * arm64's exception table has no relative/table entries -- custom_sort
+	 * stays NULL and the generic absolute-entry sort runs, which is what
+	 * every other 64-bit non-x86 arch in this switch relies on.
+	 */
+	case EM_AARCH64:
+		break;
 	}  /* end switch */
 
 	switch (ehdr->e_ident[EI_CLASS]) {
