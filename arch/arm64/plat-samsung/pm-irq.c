@@ -27,6 +27,7 @@
 
 #include <linux/kernel.h>
 #include <linux/io.h>
+#include <linux/serial_core.h>
 #include <linux/serial_s3c.h>
 #include <linux/errno.h>
 #include <linux/irq.h>
