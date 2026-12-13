@@ -102,3 +102,17 @@ jobs:
         with:
           name: full-build-log
           path: build.log
+
+      # NOTE: the build produces arch/arm64/boot/Image and Image.gz but this
+      # workflow only ever uploaded build.log, so there was no way to confirm
+      # from an artifact that a real image was emitted -- the log's last line
+      # was the only evidence.  Upload the images too (if: always, so a partial
+      # build still shows whatever it got to).
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arm64-image
+          path: |
+            out/arch/arm64/boot/Image
+            out/arch/arm64/boot/Image.gz
+          if-no-files-found: warn
