@@ -44,9 +44,21 @@
  * VMALLOC_END: extends to the available space below vmmemmap, PCI I/O space,
  *	fixed mappings and modules
  */
+/* NOTE(arm64): with CONFIG_PGTABLE_LEVELS < 4 the PUD is folded into the PGD,
+ * so PUD_SIZE is exactly PGDIR_SIZE.  pgtable-hwdef.h defines PUD_SIZE only
+ * inside '#if CONFIG_PGTABLE_LEVELS > 3' and the folded definition lives in
+ * asm-generic/pgtable-nopud.h, which this tree reaches only indirectly --
+ * which left ALIGN(x, PUD_SIZE) expanding to ALIGN(x, ) here.  Use PGDIR_SIZE
+ * directly for the folded case: same value, always defined. */
+#if CONFIG_PGTABLE_LEVELS > 3
 #define VMEMMAP_SIZE		ALIGN((1UL << (VA_BITS - PAGE_SHIFT)) * sizeof(struct page), PUD_SIZE)
 #define VMALLOC_START		(VA_START)
 #define VMALLOC_END		(PAGE_OFFSET - PUD_SIZE - VMEMMAP_SIZE - SZ_64K)
+#else
+#define VMEMMAP_SIZE		ALIGN((1UL << (VA_BITS - PAGE_SHIFT)) * sizeof(struct page), PGDIR_SIZE)
+#define VMALLOC_START		(VA_START)
+#define VMALLOC_END		(PAGE_OFFSET - PGDIR_SIZE - VMEMMAP_SIZE - SZ_64K)
+#endif
 
 #define vmemmap			((struct page *)(VMALLOC_END + SZ_64K))
 
