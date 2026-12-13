@@ -14,6 +14,7 @@
 #define KMSG_COMPONENT "TZIC"
 
 #include <linux/kernel.h>
+#include <linux/samsung/smc.h>
 #include <linux/module.h>
 #include <linux/fs.h>
 #include <linux/platform_device.h>
@@ -46,14 +47,12 @@ static int gotoAllCpu(void) __attribute__ ((unused));
 
 uint32_t exynos_smc1(uint32_t cmd, uint32_t arg1, uint32_t arg2, uint32_t arg3)
 {
-	register uint32_t reg0 __asm__("r0") = cmd;
-	register uint32_t reg1 __asm__("r1") = arg1;
-	register uint32_t reg2 __asm__("r2") = arg2;
-	register uint32_t reg3 __asm__("r3") = arg3;
+	uint32_t reg0 = cmd;
+	uint32_t reg1 = arg1;
+	uint32_t reg2 = arg2;
+	uint32_t reg3 = arg3;
 
-	__asm__ volatile (".arch_extension sec\n" "smc	0\n":"+r" (reg0), "+r"(reg1), "+r"(reg2),
-			  "+r"(reg3)
-	    );
+	samsung_smc(reg0, reg1, reg2, reg3);
 
 
 	return reg0;
@@ -61,12 +60,12 @@ uint32_t exynos_smc1(uint32_t cmd, uint32_t arg1, uint32_t arg2, uint32_t arg3)
 
 uint32_t exynos_smc_new(uint32_t arg1, uint32_t arg2, uint32_t arg3, uint32_t arg4)
 {
-   register uint32_t reg0 __asm__("r0") = arg1;
-   register uint32_t reg1 __asm__("r1") = arg2;
-   register uint32_t reg2 __asm__("r2") = arg3;
-   register uint32_t reg3 __asm__("r3") = arg4;
+   uint32_t reg0 = arg1;
+   uint32_t reg1 = arg2;
+   uint32_t reg2 = arg3;
+   uint32_t reg3 = arg4;
 
-    __asm__ volatile (".arch_extension sec\n" "smc    0\n":"+r" (reg0), "+r"(reg1), "+r"(reg2), "+r"(reg3));
+    samsung_smc(reg0, reg1, reg2, reg3);
 
     if (reg1 == -1) {
         return -1;
@@ -78,19 +77,17 @@ uint32_t exynos_smc_new(uint32_t arg1, uint32_t arg2, uint32_t arg3, uint32_t ar
 int exynos_smc_read_oemflag(uint32_t ctrl_word, uint32_t *val)
 {
 	uint32_t arg = 0;
-	register uint32_t reg0 __asm__("r0") = arg;
-	register uint32_t reg1 __asm__("r1") = arg;
-	register uint32_t reg2 __asm__("r2") = arg;
-	register uint32_t reg3 __asm__("r3") = arg;
+	uint32_t reg0 = arg;
+	uint32_t reg1 = arg;
+	uint32_t reg2 = arg;
+	uint32_t reg3 = arg;
 	uint32_t idx = 0;
 
 	for (idx = 0; reg2 != ctrl_word; idx++) {
 		reg0 = -202;
 		reg1 = 1;
 		reg2 = idx;
-		__asm__ volatile (".arch_extension sec\n" "smc    0\n":"+r" (reg0), "+r"(reg1),
-				  "+r"(reg2), "+r"(reg3)
-		    );
+		samsung_smc(reg0, reg1, reg2, reg3);
 		if (reg1)
 			return -1;
 	}
@@ -99,9 +96,7 @@ int exynos_smc_read_oemflag(uint32_t ctrl_word, uint32_t *val)
 	reg1 = 1;
 	reg2 = idx;
 
-	__asm__ volatile (".arch_extension sec\n" "smc    0\n":"+r" (reg0), "+r"(reg1), "+r"(reg2),
-			  "+r"(reg3)
-	    );
+	samsung_smc(reg0, reg1, reg2, reg3);
 	if (reg1)
 		return -1;
 
@@ -113,10 +108,10 @@ int exynos_smc_read_oemflag(uint32_t ctrl_word, uint32_t *val)
 int exynos_smc_read_oemflag_new(uint32_t getflag, uint32_t *val)
 {
    uint32_t arg = 0;
-   register uint32_t reg0 __asm__("r0") = arg;
-   register uint32_t reg1 __asm__("r1") = arg;
-   register uint32_t reg2 __asm__("r2") = arg;
-   register uint32_t reg3 __asm__("r3") = arg;
+   uint32_t reg0 = arg;
+   uint32_t reg1 = arg;
+   uint32_t reg2 = arg;
+   uint32_t reg3 = arg;
    uint32_t idx = 0;
 
    reg0 = 0x83000003;
@@ -124,7 +119,7 @@ int exynos_smc_read_oemflag_new(uint32_t getflag, uint32_t *val)
    reg2 = getflag;
    reg3 = idx;
 
-    __asm__ volatile (".arch_extension sec\n" "smc    0\n":"+r" (reg0), "+r"(reg1), "+r"(reg2), "+r"(reg3));
+    samsung_smc(reg0, reg1, reg2, reg3);
 
    if (reg1 == -1) {
        return -1;

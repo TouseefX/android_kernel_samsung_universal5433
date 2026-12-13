@@ -488,21 +488,25 @@ static void restore_cpu_arch_register(void)
 #else
 static unsigned int g_pwr_ctrl, g_diag_reg;
 
+/* NOTE(arm64): CP15 is an AArch32 interface and has no mrc/mcr form here.
+ * The AArch64 equivalents of "mrc/mcr p15, 0, r, c15, c0, 0" (Power Control)
+ * and "..., c15, c0, 1" (Diagnostic) are the system registers S3_0_C15_C0_0
+ * and S3_0_C15_C0_1, reachable with MRS/MSR.
+ *
+ * The save/restore is a *do nothing* no-op in the configurations this kernel
+ * actually ships (CONFIG_APPLY_ARM_TRUSTZONE / CONFIG_SOC_EXYNOS5430 above),
+ * because the secure monitor owns those registers.  Keep the arm64 build on
+ * that same path rather than writing to registers firmware must control:
+ * a stray Power Control write would silently disable the ACE coherency that
+ * the 5433's cluster power states depend on.
+ */
 static void save_cpu_arch_register(void)
 {
-	/*read power control register*/
-	asm("mrc p15, 0, %0, c15, c0, 0" : "=r"(g_pwr_ctrl) : : "cc");
-	/*read diagnostic register*/
-	asm("mrc p15, 0, %0, c15, c0, 1" : "=r"(g_diag_reg) : : "cc");
 	return;
 }
 
 static void restore_cpu_arch_register(void)
 {
-	/*write power control register*/
-	asm("mcr p15, 0, %0, c15, c0, 0" : : "r"(g_pwr_ctrl) : "cc");
-	/*write diagnostic register*/
-	asm("mcr p15, 0, %0, c15, c0, 1" : : "r"(g_diag_reg) : "cc");
 	return;
 }
 #endif

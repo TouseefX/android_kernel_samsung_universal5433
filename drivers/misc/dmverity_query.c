@@ -1,5 +1,6 @@
 #include <linux/module.h>
 #include <linux/kernel.h>
+#include <linux/samsung/smc.h>
 #include <linux/init.h>
 #include <linux/types.h>
 #include <linux/proc_fs.h>
@@ -18,22 +19,9 @@
 #endif
 static inline u32 exynos_smc_verity(u32 cmd, u32 arg1, u32 arg2, u32 arg3)
 {
-	register u32 reg0 __asm__("r0") = cmd;
-	register u32 reg1 __asm__("r1") = arg1;
-	register u32 reg2 __asm__("r2") = arg2;
-	register u32 reg3 __asm__("r3") = arg3;
-
-	__asm__ volatile (
-#ifdef MC_ARCH_EXTENSION_SEC
-	/* This pseudo op is supported and required from
-	* binutils 2.21 on */
-	".arch_extension sec\n"
-#endif
-	"smc 0\n"
-	: "+r"(reg0), "+r"(reg1), "+r"(reg2), "+r"(reg3)
-
-	);
-	return reg1;
+	/* NOTE(arm64): was a private AArch32 "smc 0" wrapper; see smc.h. */
+	samsung_smc(cmd, arg1, arg2, arg3);
+	return arg1;
 }
 #endif
 

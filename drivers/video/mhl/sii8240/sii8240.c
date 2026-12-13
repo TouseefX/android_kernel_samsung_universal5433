@@ -200,7 +200,28 @@ static inline u32 exynos_smc(u32 cmd, u32 arg1, u32 arg2, u32 arg3)
 	register u32 reg1 __asm__("r1") = arg1;
 	register u32 reg2 __asm__("r2") = arg2;
 	register u32 reg3 __asm__("r3") = arg3;
+	(void)reg0; (void)reg1; (void)reg2; (void)reg3;
 
+#if defined(CONFIG_ARM64)
+	/* NOTE(arm64): on AArch64 the SMC instruction takes an immediate
+	 * (SMC #imm16); the AArch32 spelling 'smc 0' is not accepted, and
+	 * '.arch_extension sec' is an ARM32-only pseudo-op.  Use the arm64
+	 * form with the AArch64 calling convention (x0..x3 in, x0 out --
+	 * the caller only consumes reg1, i.e. x1, which the firmware leaves
+	 * untouched, so the "+r" constraints keep the same contract).
+	 */
+	register u64 x0 __asm__("x0") = cmd;
+	register u64 x1 __asm__("x1") = arg1;
+	register u64 x2 __asm__("x2") = arg2;
+	register u64 x3 __asm__("x3") = arg3;
+
+	__asm__ volatile (
+	"smc #0\n"
+	: "+r"(x0), "+r"(x1), "+r"(x2), "+r"(x3)
+	);
+
+	return (u32)x1;
+#else
 	__asm__ volatile (
 #ifdef MC_ARCH_EXTENSION_SEC
 	/* This pseudo op is supported and required from
@@ -211,6 +232,8 @@ static inline u32 exynos_smc(u32 cmd, u32 arg1, u32 arg2, u32 arg3)
 	: "+r"(reg0), "+r"(reg1), "+r"(reg2), "+r"(reg3)
 
 	);
+	return reg1;
+#endif
 	return reg1;
 }
 
