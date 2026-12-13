@@ -1,0 +1,79 @@
+# QEMU ARM64 virt smoke-test config -- CI ONLY.
+#
+# Purpose is not to run anything useful.  It is to prove that this kernel
+# actually reaches and executes a large fraction of its own code on real
+# hardware semantics, which a compile cannot show.  It boots, prints, mounts an
+# initramfs and exits with a known marker.
+#
+# Do NOT use this for the device.  The device config is
+# exynos5433-gts210ltexx_defconfig.
+
+CONFIG_EXPERIMENTAL=y
+# CONFIG_LOCALVERSION_AUTO is not set
+CONFIG_SYSVIPC=y
+CONFIG_NO_HZ=y
+CONFIG_HIGH_RES_TIMERS=y
+CONFIG_IKCONFIG=y
+CONFIG_IKCONFIG_PROC=y
+CONFIG_LOG_BUF_SHIFT=18
+CONFIG_BLK_DEV_INITRD=y
+
+#
+# Machine.  ARCH_EXYNOS pulls in arch/arm64/mach-exynos, and QEMU_VIRT adds the
+# linux,dummy-virt descriptor that setup_arch() needs because it dereferences
+# mdesc->reserve with no NULL check.
+#
+CONFIG_ARCH_EXYNOS=y
+CONFIG_ARCH_EXYNOS5=y
+CONFIG_QEMU_VIRT=y
+# CONFIG_SOC_EXYNOS5433 is not set
+# CONFIG_MACH_UNIVERSAL5433 is not set
+
+CONFIG_SMP=y
+CONFIG_ARM64_4K_PAGES=y
+CONFIG_ARM64_VA_BITS_39=y
+CONFIG_CMDLINE="console=ttyAMA0 earlyprintk=pl011,0x9000000"
+CONFIG_CMDLINE_FROM_BOOTLOADER=y
+
+#
+# Interrupts, timers, PSCI -- all generic and DT-probed, no Samsung code.
+#
+CONFIG_ARM_GIC=y
+CONFIG_ARM_ARCH_TIMER=y
+
+#
+# Console: pl011 at 0x9000000 is what -M virt provides.
+#
+CONFIG_TTY=y
+CONFIG_SERIAL_AMBA_PL011=y
+CONFIG_SERIAL_AMBA_PL011_CONSOLE=y
+
+#
+# Enough to run a tiny init from an initramfs.
+#
+CONFIG_DEVTMPFS=y
+CONFIG_DEVTMPFS_MOUNT=y
+CONFIG_TMPFS=y
+CONFIG_PROC_FS=y
+CONFIG_SYSFS=y
+CONFIG_PRINTK=y
+CONFIG_PANIC_TIMEOUT=-1
+CONFIG_MAGIC_SYSRQ=y
+CONFIG_EXT4_FS=y
+CONFIG_VIRTIO=y
+CONFIG_VIRTIO_MMIO=y
+CONFIG_VIRTIO_BLK=y
+CONFIG_VIRTIO_NET=y
+CONFIG_NET=y
+CONFIG_INET=y
+CONFIG_UNIX=y
+CONFIG_PACKET=y
+
+#
+# Debug aids -- the point of this config.
+#
+CONFIG_KALLSYMS=y
+CONFIG_KALLSYMS_ALL=y
+CONFIG_DEBUG_KERNEL=y
+CONFIG_DEBUG_INFO=y
+# CONFIG_FTRACE is not set

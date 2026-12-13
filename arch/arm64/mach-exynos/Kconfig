@@ -216,6 +216,25 @@ endif
 
 comment "Flattened Device Tree based board for EXYNOS SoCs"
 
+config QEMU_VIRT
+	bool "QEMU ARM64 virt machine (CI smoke test only)"
+	default n
+	depends on ARCH_EXYNOS
+	select OF
+	select USE_OF
+	help
+	  Adds a machine descriptor matching QEMU's "linux,dummy-virt", so this
+	  kernel can be booted under qemu-system-aarch64 -M virt in CI.
+
+	  This tree's arm64 port kept the arm32 machine-descriptor model and
+	  setup_arch() dereferences mdesc->reserve without a NULL check, so a
+	  device tree that matches none of the Samsung descriptors faults on
+	  boot.  That is why the kernel cannot otherwise be smoke tested without
+	  hardware.
+
+	  CI scaffolding, not board support.  Do not enable this in a device
+	  defconfig.
+
 config MACH_UNIVERSAL5433
 	bool "SAMSUNG UNIVERSAL5433 Machine using device tree"
 	default y

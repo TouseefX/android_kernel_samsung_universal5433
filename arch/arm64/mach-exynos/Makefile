@@ -42,6 +42,10 @@ endif
 
 obj-$(CONFIG_PM_RUNTIME)       += pm_domains.o
 
+# QEMU virt machine descriptor -- CI smoke test only, never in a device
+# defconfig.  See the file header for why it has to exist at all.
+obj-$(CONFIG_QEMU_VIRT)        += mach-qemu-virt.o
+
 obj-$(CONFIG_MACH_UNIVERSAL5433) += mach-universal5433.o
 
 obj-$(CONFIG_MACH_UNIVERSAL5433) += cpu-ops-smc.o

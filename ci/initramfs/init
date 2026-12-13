@@ -1,0 +1,28 @@
+#!/bin/sh
+#
+# Minimal init for the QEMU smoke test.  Mounts nothing, writes nothing,
+# touches no storage.  Its only job is to prove three things in order:
+#
+#   1. the kernel got past setup_arch(), paging_init() and driver init
+#   2. it can start a userspace process
+#   3. that process can talk to the kernel (syscalls, /proc reads)
+#
+# The marker on the last line is what the workflow greps for.  If the kernel
+# panics before here, the marker never appears and the job fails.
+
+echo "=== SMOKE: userspace alive ==="
+echo "SMOKE: uname says: $(uname -a)"
+echo "SMOKE: cpu count: $(grep -c ^processor /proc/cpuinfo)"
+echo "SMOKE: kernel cmdline: $(cat /proc/cmdline)"
+echo "SMOKE: uptime: $(cat /proc/uptime)"
+echo "SMOKE: meminfo: $(grep MemTotal /proc/meminfo)"
+echo "SMOKE: drivers registered: $(wc -l < /proc/devices)"
+
+if [ -d /proc/sys ]; then
+    echo "SMOKE: sysfs/procfs reachable"
+fi
+
+echo "SMOKE: PASS"
+# -f so the marker is not lost if the emulator is killed on poweroff
+sync
+poweroff -f

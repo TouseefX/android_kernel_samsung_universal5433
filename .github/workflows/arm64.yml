@@ -46,6 +46,107 @@ jobs:
           path: arch/arm64/boot/dts/gts210/gts210.dtb
           if-no-files-found: warn
 
+  # ---------------------------------------------------------------------
+  # QEMU smoke test.
+  #
+  # A compile proves the code is syntactically valid.  It does not prove that
+  # setup_arch() survives, that paging_init() works, that the interrupt
+  # controller probes, or that a userspace process can start.  This job boots
+  # the same kernel source under qemu-system-aarch64 -M virt and requires a
+  # marker from userspace before it passes.
+  #
+  # Why a machine descriptor is needed at all: this tree kept the arm32
+  # machine-descriptor model, and setup_arch() does `if (mdesc->reserve)` with
+  # no NULL check.  A device tree matching none of the Samsung descriptors
+  # faults immediately, which is why CONFIG_QEMU_VIRT exists (see
+  # arch/arm64/mach-exynos/mach-qemu-virt.c).
+  #
+  # This does NOT validate Samsung hardware.  It cannot: there is no Exynos5433
+  # in QEMU.  It validates the core kernel and generic drivers, which is
+  # exactly the part a compile cannot check.
+  # ---------------------------------------------------------------------
+  qemu-smoke:
+    name: QEMU virt smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+
+      - name: deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq make bc bison flex libssl-dev libelf-dev \
+                                     gcc-aarch64-linux-gnu cpio qemu-system-arm
+
+      - name: configure qemu-virt
+        run: |
+          set -e
+          export ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-
+          make O=out-qemu qemu-virt_defconfig
+          # Fail loudly if the machine descriptor or console did not make it in:
+          # without either, the boot is silent and the test is meaningless.
+          grep -q '^CONFIG_QEMU_VIRT=y$'          out-qemu/.config || { echo "QEMU_VIRT missing"; exit 1; }
+          grep -q '^CONFIG_SERIAL_AMBA_PL011_CONSOLE=y$' out-qemu/.config || { echo "pl011 console missing"; exit 1; }
+          echo "config ok"
+
+      - name: build
+        run: |
+          set -e
+          export ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-
+          make -j$(nproc) O=out-qemu Image 2>&1 | tee qemu-build.log
+          ls -l out-qemu/arch/arm64/boot/Image
+
+      - name: build initramfs
+        run: |
+          set -e
+          cd ci/initramfs
+          # cpio needs a real /init entry; -o -H newc is what the kernel expects
+          find . | cpio -o -H newc --owner 0:0 2>/dev/null | gzip -9 > ../initramfs.cpio.gz
+          ls -l ../initramfs.cpio.gz
+
+      - name: boot under qemu
+        run: |
+          set -e
+          timeout 180 qemu-system-aarch64 \
+            -M virt -cpu cortex-a57 -smp 2 -m 512M \
+            -kernel out-qemu/arch/arm64/boot/Image \
+            -initrd ci/initramfs.cpio.gz \
+            -append "console=ttyAMA0 earlyprintk=pl011,0x9000000 rdinit=/init panic=-1" \
+            -nographic -no-reboot \
+            > qemu-console.log 2>&1 || true
+          echo "===== console tail ====="
+          tail -n 60 qemu-console.log
+          echo "========================"
+
+      - name: assert it actually booted
+        run: |
+          set -e
+          fail() { echo "FAIL: $1"; echo "--- full console ---"; cat qemu-console.log; exit 1; }
+
+          # The kernel must have produced output at all.  Silence is the exact
+          # failure mode we are testing for.
+          [ -s qemu-console.log ] || fail "no console output whatsoever"
+
+          grep -q "Boot CPU: AArch64"            qemu-console.log || fail "never reached setup_arch (no Boot CPU banner)"
+          grep -q "SMOKE: userspace alive"       qemu-console.log || fail "kernel booted but userspace never ran"
+          grep -q "SMOKE: PASS"                  qemu-console.log || fail "userspace started but did not complete"
+
+          # A panic after userspace started still means the core is broken.
+          if grep -qE "Kernel panic|Unable to handle kernel|BUG: unable to handle" qemu-console.log; then
+            fail "kernel panic or oops in the log"
+          fi
+          echo "PASS: kernel booted and userspace executed"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qemu-smoke-log
+          path: |
+            qemu-console.log
+            qemu-build.log
+          if-no-files-found: warn
+
   fullbuild:
     name: full arm64 kernel build (-k)
     runs-on: ubuntu-latest
