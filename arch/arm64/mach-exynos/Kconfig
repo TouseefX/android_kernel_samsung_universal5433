@@ -220,7 +220,6 @@ config QEMU_VIRT
 	bool "QEMU ARM64 virt machine (CI smoke test only)"
 	default n
 	depends on ARCH_EXYNOS
-	select OF
 	select USE_OF
 	help
 	  Adds a machine descriptor matching QEMU's "linux,dummy-virt", so this

@@ -83,13 +83,48 @@ jobs:
         run: |
           set -e
           export ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-
-          make O=out-qemu qemu-virt_defconfig
-          # Fail loudly if the machine descriptor or console did not make it in:
-          # without either, the boot is silent and the test is meaningless.
-          grep -q '^CONFIG_QEMU_VIRT=y$'          out-qemu/.config || { echo "QEMU_VIRT missing"; exit 1; }
-          grep -q '^CONFIG_SERIAL_AMBA_PL011_CONSOLE=y$' out-qemu/.config || { echo "pl011 console missing"; exit 1; }
-          echo "config ok"
+          # Start from the device config, which is known to compile, rather
+          # than a hand-written one.  A minimal config changes #ifdef branches
+          # across the tree (Samsung's core.c needs FAIR_GROUP_SCHED, and some
+          # mach headers only pull Types.h on certain paths), so hand-rolling
+          # one just reproduces those failures.
+          make O=out-qemu exynos5433-gts210ltexx_defconfig
 
+          C=scripts/config
+          # Boot under QEMU: no Exynos5433 exists there, so drop the board
+          # descriptor and add the virt one.  ARCH_EXYNOS stays on, which keeps
+          # arch/arm64/mach-exynos in the build and the include paths intact.
+          $C --file out-qemu/.config -d MACH_UNIVERSAL5433
+          $C --file out-qemu/.config -e QEMU_VIRT
+          $C --file out-qemu/.config -e ARCH_EXYNOS
+          $C --file out-qemu/.config -e ARCH_EXYNOS5
+          # Nothing Samsung-specific can probe without hardware, and each one
+          # that tries slows the boot or hangs on a missing clock/regulator.
+          $C --file out-qemu/.config -d SOC_EXYNOS5433
+          $C --file out-qemu/.config -d EXYNOS_ASV
+          $C --file out-qemu/.config -d TIMA_RKP
+          $C --file out-qemu/.config -d SEC_DEBUG
+          # Console: QEMU virt has a pl011 at 0x9000000, not a Samsung UART.
+          $C --file out-qemu/.config -e SERIAL_AMBA_PL011
+          $C --file out-qemu/.config -e SERIAL_AMBA_PL011_CONSOLE
+          $C --file out-qemu/.config --set-str CMDLINE "console=ttyAMA0 earlyprintk=pl011,0x9000000"
+          $C --file out-qemu/.config -e CMDLINE_FROM_BOOTLOADER
+          # The virtual platform has no MMC, no display and no camera; those
+          # probes are pure risk in an emulator with no such devices.
+          $C --file out-qemu/.config -d MMC
+          $C --file out-qemu/.config -e BLK_DEV_INITRD
+          $C --file out-qemu/.config -e DEVTMPFS
+          $C --file out-qemu/.config -e DEVTMPFS_MOUNT
+          $C --file out-qemu/.config -e TMPFS
+
+          make O=out-qemu olddefconfig
+
+          echo "--- qemu config sanity ---"
+          for sym in QEMU_VIRT ARCH_EXYNOS SERIAL_AMBA_PL011_CONSOLE FAIR_GROUP_SCHED DEVTMPFS; do
+            grep -q "^CONFIG_${sym}=y$" out-qemu/.config || { echo "FAIL: $sym not set"; exit 1; }
+          done
+          grep -q "^# CONFIG_MACH_UNIVERSAL5433 is not set$" out-qemu/.config || { echo "FAIL: board machine desc still on"; exit 1; }
+          echo "ok"
       - name: build
         run: |
           set -e
