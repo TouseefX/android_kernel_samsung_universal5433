@@ -134,6 +134,21 @@ extern int exynos_ss_hook_pmsg(char *buffer, size_t count);
 #define exynos_ss_get_hardlockup()	do { } while(0)
 #define exynos_ss_get_item_size(a)	do { } while(0)
 #define exynos_ss_get_item_paddr(a)	do { } while(0)
+/*
+ * NOTE(arm64): these two were missing from this block.  mach/exynos-ss.h has
+ * them and would have provided them, but both headers use the guard
+ * EXYNOS_SNAPSHOT_H -- so whichever is reached first wins, and in
+ * kernel/softirq.c and kernel/panic.c it is this one.  The result was
+ * 'undefined reference to exynos_ss_softirq' five times and
+ * exynos_ss_early_dump once, with the call sites compiling as implicit extern
+ * calls to functions that only exist when CONFIG_EXYNOS_SNAPSHOT is set.
+ *
+ * The two headers should not share a guard; fixing that is a separate change.
+ * Adding the two missing no-ops here makes the behaviour correct regardless of
+ * which header wins the race.
+ */
+#define exynos_ss_softirq(a,b,c,d)	do { } while(0)
+#define exynos_ss_early_dump()		do { } while(0)
 #endif /* CONFIG_EXYNOS_SNAPSHOT */
 
 /**

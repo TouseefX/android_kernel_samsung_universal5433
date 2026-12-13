@@ -396,3 +396,21 @@ static int __init topology_init(void)
 	return 0;
 }
 subsys_initcall(topology_init);
+
+/*
+ * NOTE(arm64): system information globals.  asm/system_info.h declares
+ * system_rev, system_serial_low, system_serial_high and mem_fclk_21285, and
+ * arch/arm defines all of them in arch/arm/kernel/setup.c -- but arm64
+ * declared them and never defined any.  Drivers that read them (exynos5_bus_int
+ * gates DVFS on system_rev >= 4, max77693_charger logs it) therefore became
+ * undefined references at vmlinux link.
+ *
+ * system_rev is populated from the ATAGS revision tag on arm32, which is
+ * exactly what an arm64 DT boot does not have.  Zero is the honest value: it
+ * is what arm32 reports when no revision tag is present, and it makes the
+ * "system_rev >= 4" checks take their conservative branch rather than a
+ * fabricated one.  The board file can still set it once a DT-derived board
+ * revision exists.
+ */
+unsigned int system_rev;
+EXPORT_SYMBOL(system_rev);

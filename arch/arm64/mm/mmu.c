@@ -24,6 +24,7 @@
 #include <linux/mman.h>
 #include <linux/nodemask.h>
 #include <linux/memblock.h>
+#include <linux/of_fdt.h>
 #include <linux/fs.h>
 #include <linux/io.h>
 #include <linux/slab.h>
@@ -933,4 +934,24 @@ void __init iotable_init(struct map_desc *io_desc, int nr)
 	}
 
 	iotable_on = 0;
+}
+
+/*
+ * NOTE(arm64): the two early-device-tree memory hooks.  arch/arm provides them
+ * in arch/arm/kernel/devtree.c; arch/arm64 has no devtree.c and this port
+ * never supplied them, so drivers/of/fdt.c (and KernelSU's preinit blob, which
+ * calls the same API) referenced undefined symbols at link time.
+ *
+ * Functionally these are the same thing arm32 does: allocations come from
+ * memblock/alloc_bootmem, not from the page allocator, because the tree is
+ * parsed long before the allocator can serve general requests.
+ */
+void __init early_init_dt_add_memory_arch(u64 base, u64 size)
+{
+	memblock_add(base, size);
+}
+
+void * __init early_init_dt_alloc_memory_arch(u64 size, u64 align)
+{
+	return memblock_alloc(size, align);
 }

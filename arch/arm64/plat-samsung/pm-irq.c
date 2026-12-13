@@ -135,6 +135,18 @@ void s3c_pm_do_restore_core(struct sleep_save *ptr, int count)
 }
 EXPORT_SYMBOL(s3c_pm_do_restore_core);
 
+
+/*
+ * Suspend entry hooks.  arch/arm/plat-samsung/pm.c defines these two pointers
+ * and pm-exynos5433.c assigns them ({exynos_pm_prepare, exynos_cpu_suspend}).
+ * They are only ever *called* from that same pm.c, which is not ported -- the
+ * suspend_ops table has no arm64 implementation -- so the pointers exist to
+ * satisfy the assignment and nothing calls through them.  Keeping them NULL is
+ * accurate and is also what pm.c's own guard checks for.
+ */
+void (*pm_cpu_prep)(void);
+int (*pm_cpu_sleep)(unsigned long);
+
 int __init s3c_pm_init(void)
 {
 	printk("S3C Power Management, Copyright 2004 Simtec Electronics\n");
