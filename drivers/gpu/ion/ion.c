@@ -1543,11 +1543,11 @@ static long ion_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 		 *     data.handle = (ion_user_handle_t)handle->id;
 		 * which is an int-to-pointer cast, and the inverse (int)data.handle
 		 * a pointer-to-int cast.  It worked only because both directions
-		 * truncate to 32 bits.  Go through intptr_t so the round trip is
+		 * truncate to 32 bits.  Go through unsigned long so the round trip is
 		 * explicit and pointer-width correct; the userspace-visible value is
 		 * unchanged (still the id).
 		 */
-		data.handle = (ion_user_handle_t)(intptr_t)handle->id;
+		data.handle = (ion_user_handle_t)(unsigned long)handle->id;
 
 		if (copy_to_user((void __user *)arg, &data, sizeof(data))) {
 			ion_free(client, handle);
@@ -1563,11 +1563,11 @@ static long ion_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 		if (copy_from_user(&data, (void __user *)arg,
 				   sizeof(struct ion_handle_data)))
 			return -EFAULT;
-		handle = ion_handle_get_by_id(client, (int)(intptr_t)data.handle);
+		handle = ion_handle_get_by_id(client, (int)(unsigned long)data.handle);
 		if (IS_ERR(handle)) {
 			pr_debug("%s: failed to get a valid ion handle "
 					"(pid=%d, uhandle=%d)\n", __func__,
-					client->pid, (int)(intptr_t)data.handle);
+					client->pid, (int)(unsigned long)data.handle);
 			return PTR_ERR(handle);
 		}
 
@@ -1583,7 +1583,7 @@ static long ion_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 
 		if (copy_from_user(&data, (void __user *)arg, sizeof(data)))
 			return -EFAULT;
-		handle = ion_handle_get_by_id(client, (int)(intptr_t)data.handle);
+		handle = ion_handle_get_by_id(client, (int)(unsigned long)data.handle);
 		if (IS_ERR(handle))
 			return PTR_ERR(handle);
 		data.fd = ion_share_dma_buf_fd(client, handle);
@@ -1606,7 +1606,7 @@ static long ion_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 		if (IS_ERR(handle))
 			ret = PTR_ERR(handle);
 		else
-			data.handle = (ion_user_handle_t)(intptr_t)handle->id;
+			data.handle = (ion_user_handle_t)(unsigned long)handle->id;
 
 		if (copy_to_user((void __user *)arg, &data,
 				 sizeof(struct ion_fd_data)))
