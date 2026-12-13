@@ -2681,7 +2681,7 @@ int fimc_is_hw_memdump(struct fimc_is_interface *this,
 		items++;
 	}
 
-	ret = (u32)cur - end;
+	ret = (u32)(cur - start);	/* words dumped */
 
 p_err:
 	return ret;
