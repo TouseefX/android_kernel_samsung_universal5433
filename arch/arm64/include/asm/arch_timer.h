@@ -159,6 +159,30 @@ static inline u64 arch_counter_get_cntpct(void)
 	return cval;
 }
 
+
+/*
+ * NOTE(arm64): arch/arm/include/asm/arch_timer.h names these
+ * arch_timer_reg_write()/arch_timer_reg_read().  The arm64 port renamed them
+ * to *_cp15 but did not rename the callers, and drivers/clocksource/
+ * arm_arch_timer.c is shared code that still calls the arm32 spellings --
+ * eight and six undefined references respectively at vmlinux link.
+ *
+ * Aliases rather than renames: the _cp15 names are accurate (these are the
+ * CP15-equivalent system registers) and nothing else in the tree needs
+ * changing.
+ */
+static __always_inline void
+arch_timer_reg_write(int access, enum arch_timer_reg reg, u32 val)
+{
+	arch_timer_reg_write_cp15(access, reg, val);
+}
+
+static __always_inline u32
+arch_timer_reg_read(int access, enum arch_timer_reg reg)
+{
+	return arch_timer_reg_read_cp15(access, reg);
+}
+
 static inline int arch_timer_arch_init(void)
 {
 	return 0;

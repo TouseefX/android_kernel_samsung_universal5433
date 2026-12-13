@@ -116,6 +116,9 @@ extern void __dma_flush_range(const void *, const void *);
 
 #ifndef CONFIG_OUTER_CACHE
 static inline void outer_flush_range(phys_addr_t start, phys_addr_t end) { }
+static inline void outer_flush_all(void) { }
+static inline void outer_inv_range(phys_addr_t start, phys_addr_t end) { }
+static inline void outer_clean_range(phys_addr_t start, phys_addr_t end) { }
 #endif
 
 /*

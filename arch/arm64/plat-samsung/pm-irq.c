@@ -27,6 +27,7 @@
 
 #include <linux/kernel.h>
 #include <linux/io.h>
+#include <linux/serial_s3c.h>
 #include <linux/errno.h>
 #include <linux/irq.h>
 #include <linux/export.h>
@@ -153,3 +154,15 @@ int __init s3c_pm_init(void)
 
 	return 0;
 }
+
+/*
+ * UART wake-peer table.  Defined by arch/arm/plat-samsung/dev-uart.c, which
+ * is the static-VA UART device registration that has no arm64 counterpart.
+ * The Bluetooth drivers (bcm4339/bcm43455/bcm43457) register a wake callback
+ * here so the serial driver can signal the BT chip before suspending; that use
+ * is independent of how the UART device itself is created, and on arm64 the
+ * UART comes from DT.  Upstream annotates the arm32 definition with
+ * __devinitdata, which does not exist in this tree -- plain array is correct.
+ */
+s3c_wake_peer_t s3c2410_serial_wake_peer[CONFIG_SERIAL_SAMSUNG_UARTS];
+EXPORT_SYMBOL(s3c2410_serial_wake_peer);
