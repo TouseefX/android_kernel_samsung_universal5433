@@ -16,6 +16,7 @@
 #include <linux/of.h>
 #include <linux/types.h>
 #include <asm/cpu_ops.h>
+#include <asm/tlbflush.h>	/* local_flush_tlb_all() */
 #include <asm/cputype.h>
 #include <asm/smp_plat.h>
 #include <asm/virt.h>

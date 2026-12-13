@@ -45,3 +45,11 @@ obj-$(CONFIG_PM_RUNTIME)       += pm_domains.o
 obj-$(CONFIG_MACH_UNIVERSAL5433) += mach-universal5433.o
 
 obj-$(CONFIG_MACH_UNIVERSAL5433) += cpu-ops-smc.o
+
+# NOTE(arm64): arch/arm64/mach-exynos/exynos-smc.c defines exynos_smc(),
+# exynos_smc_readsfr() and the SIP/OEM call logging, and nothing referenced it
+# -- it was in no Makefile.  Four callers (common.c, cpu-ops-smc.c,
+# cpuidle-exynos5433.c) plus mach/smc.h resolve against it.  The asm in
+# arch/arm64/kernel/exynos-smc.S exports _exynos_smc, which is what this file
+# calls internally; the two are complementary, not duplicates.
+obj-$(CONFIG_ARCH_EXYNOS)      += exynos-smc.o

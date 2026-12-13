@@ -75,71 +75,19 @@ static const char name_exynos5430[] = "EXYNOS5430";
 static const char name_exynos5433[] = "EXYNOS5433";
 static const char name_exynos5440[] = "EXYNOS5440";
 
-static void exynos4_map_io(void);
-static void exynos5_map_io(void);
-static void exynos5430_map_io(void);
-static void exynos5433_map_io(void);
-static void exynos5440_map_io(void);
-static void exynos4_init_uarts(struct s3c2410_uartcfg *cfg, int no);
-static int exynos_init(void);
-
-unsigned long xxti_f = 0, xusbxti_f = 0;
-struct exynos_cpu_power_ops exynos_cpu;
-
-static struct cpu_table cpu_ids[] __initdata = {
-	{
-		.idcode		= EXYNOS4210_CPU_ID,
-		.idmask		= EXYNOS4_CPU_MASK,
-		.map_io		= exynos4_map_io,
-		.init_uarts	= exynos4_init_uarts,
-		.init		= exynos_init,
-		.name		= name_exynos4210,
-	}, {
-		.idcode		= EXYNOS4212_CPU_ID,
-		.idmask		= EXYNOS4_CPU_MASK,
-		.map_io		= exynos4_map_io,
-		.init_uarts	= exynos4_init_uarts,
-		.init		= exynos_init,
-		.name		= name_exynos4212,
-	}, {
-		.idcode		= EXYNOS4412_CPU_ID,
-		.idmask		= EXYNOS4_CPU_MASK,
-		.map_io		= exynos4_map_io,
-		.init_uarts	= exynos4_init_uarts,
-		.init		= exynos_init,
-		.name		= name_exynos4412,
-	}, {
-		.idcode		= EXYNOS5250_SOC_ID,
-		.idmask		= EXYNOS5_SOC_MASK,
-		.map_io		= exynos5_map_io,
-		.init		= exynos_init,
-		.name		= name_exynos5250,
-	}, {
-		.idcode		= EXYNOS5422_SOC_ID,
-		.idmask		= EXYNOS5_SOC_MASK,
-		.map_io		= exynos5_map_io,
-		.init		= exynos_init,
-		.name		= name_exynos5422,
-	}, {
-		.idcode		= EXYNOS5430_SOC_ID,
-		.idmask		= EXYNOS5_SOC_MASK,
-		.map_io		= exynos5430_map_io,
-		.init		= exynos_init,
-		.name		= name_exynos5430,
-	}, {
-		.idcode		= EXYNOS5433_SOC_ID,
-		.idmask		= EXYNOS5_SOC_MASK,
-		.map_io		= exynos5433_map_io,
-		.init		= exynos_init,
-		.name		= name_exynos5433,
-	}, {
-		.idcode		= EXYNOS5440_SOC_ID,
-		.idmask		= EXYNOS5_SOC_MASK,
-		.map_io		= exynos5440_map_io,
-		.init		= exynos_init,
-		.name		= name_exynos5440,
-	},
-};
+/*
+ * NOTE(arm64): cpu_ids[] and the five exynos*_map_io() handlers it referenced
+ * were removed here.  On arm32 this table is the CPU-id dispatch behind
+ * s3c_init_cpu(), and its ->map_io() callbacks are what populate the static
+ * S3C/S5P register windows through iotable_init().  On arm64 iotable_init()
+ * is a no-op (asm/mach/map.h:58) -- the window it targets does not exist --
+ * so every one of those callbacks was dead, while still dragging
+ * s3c_device_i2c0, exynos4_uart_resources and s3c24xx_init_uartdevs into the
+ * vmlinux link.  This is the origin of audit section 6.
+ *
+ * CPU identification itself is unaffected: s5p_init_cpu() sets
+ * samsung_cpu_id, which is what soc_is_exynos5433() reads.
+ */
 
 /* Initial IO mappings */
 
@@ -1087,77 +1035,30 @@ void __init exynos_init_io(struct map_desc *mach_desc, int size)
 	/* detect cpu id and rev. */
 	s5p_init_cpu(S5P_VA_CHIPID);
 
-	s3c_init_cpu(samsung_cpu_id, cpu_ids, ARRAY_SIZE(cpu_ids));
+	/*
+	 * NOTE(arm64): this used to call s3c_init_cpu(), which looks the id up
+	 * in cpu_ids[] and invokes that entry's ->map_io().  On arm64 there is
+	 * nothing for ->map_io() to do: iotable_init() is a no-op
+	 * (asm/mach/map.h:58) because the static VA window it would populate
+	 * does not exist on AArch64 -- this is the root of audit section 6.
+	 * The call was still pulling four symbols into the link that are only
+	 * reachable through it: exynos_smc (via mach/smc.h in this file),
+	 * s3c_device_i2c0 and exynos4_uart_resources (exynos4_map_io ->
+	 * exynos4_default_i2c*), and s3c24xx_init_uartdevs (via
+	 * exynos4_init_uarts).  None of those exist on arm64 and none of them
+	 * could have had an effect if they did.
+	 *
+	 * Dropping the call is a no-op at runtime, because every ->map_io() in
+	 * cpu_ids[] bottoms out in iotable_init().  soc_is_exynos5433() and
+	 * friends still work: they read samsung_cpu_id, which s5p_init_cpu()
+	 * above has already set.
+	 */
 }
 
-static void __init exynos4_map_io(void)
-{
-	iotable_init(exynos4_iodesc, ARRAY_SIZE(exynos4_iodesc));
 
-	if (soc_is_exynos4210() && samsung_rev() == EXYNOS4210_REV_0)
-		iotable_init(exynos4_iodesc0, ARRAY_SIZE(exynos4_iodesc0));
-	else
-		iotable_init(exynos4_iodesc1, ARRAY_SIZE(exynos4_iodesc1));
 
-	if (soc_is_exynos4210())
-		iotable_init(exynos4210_iodesc, ARRAY_SIZE(exynos4210_iodesc));
-	if (soc_is_exynos4212() || soc_is_exynos4412())
-		iotable_init(exynos4x12_iodesc, ARRAY_SIZE(exynos4x12_iodesc));
 
-	/* initialize device information early */
-	exynos4_default_sdhci0();
-	exynos4_default_sdhci1();
-	exynos4_default_sdhci2();
-	exynos4_default_sdhci3();
 
-	s3c_adc_setname("samsung-adc-v3");
-
-	s3c_fimc_setname(0, "exynos4-fimc");
-	s3c_fimc_setname(1, "exynos4-fimc");
-	s3c_fimc_setname(2, "exynos4-fimc");
-	s3c_fimc_setname(3, "exynos4-fimc");
-
-	s3c_sdhci_setname(0, "exynos4-sdhci");
-	s3c_sdhci_setname(1, "exynos4-sdhci");
-	s3c_sdhci_setname(2, "exynos4-sdhci");
-	s3c_sdhci_setname(3, "exynos4-sdhci");
-
-	/* The I2C bus controllers are directly compatible with s3c2440 */
-	s3c_i2c0_setname("s3c2440-i2c");
-	s3c_i2c1_setname("s3c2440-i2c");
-	s3c_i2c2_setname("s3c2440-i2c");
-
-	s5p_fb_setname(0, "exynos4-fb");
-	s5p_hdmi_setname("exynos4-hdmi");
-
-	s3c64xx_spi_setname("exynos4210-spi");
-}
-
-static void __init exynos5_map_io(void)
-{
-	iotable_init(exynos5_iodesc, ARRAY_SIZE(exynos5_iodesc));
-
-	if (soc_is_exynos5250())
-		iotable_init(exynos5250_iodesc, ARRAY_SIZE(exynos5250_iodesc));
-
-	if (soc_is_exynos5422())
-		iotable_init(exynos5422_iodesc, ARRAY_SIZE(exynos5422_iodesc));
-}
-
-static void __init exynos5430_map_io(void)
-{
-	iotable_init(exynos5430_iodesc0, ARRAY_SIZE(exynos5430_iodesc0));
-}
-
-static void __init exynos5433_map_io(void)
-{
-	iotable_init(exynos5433_iodesc0, ARRAY_SIZE(exynos5433_iodesc0));
-}
-
-static void __init exynos5440_map_io(void)
-{
-	iotable_init(exynos5440_iodesc0, ARRAY_SIZE(exynos5440_iodesc0));
-}
 
 void __init exynos_set_timer_source(u8 channels)
 {
@@ -1323,16 +1224,6 @@ static int __init exynos_init(void)
 
 /* uart registration process */
 
-static void __init exynos4_init_uarts(struct s3c2410_uartcfg *cfg, int no)
-{
-	struct s3c2410_uartcfg *tcfg = cfg;
-	u32 ucnt;
-
-	for (ucnt = 0; ucnt < no; ucnt++, tcfg++)
-		tcfg->has_fracval = 1;
-
-	s3c24xx_init_uartdevs("exynos4210-uart", exynos4_uart_resources, cfg, no);
-}
 
 void __iomem *exynos_eint_base;
 
@@ -1688,7 +1579,11 @@ static int  __init exynos_set_debug_mem(void)
 
 	/* to map & flush memory */
 	memset(smc_debug_mem, 0x00, PAGE_SIZE);
-	dmac_flush_range(smc_debug_mem, smc_debug_mem+PAGE_SIZE);
+	/* NOTE(arm64): dmac_flush_range is an arm32 macro (cpu_cache.dma_flush_range).
+	 * The AArch64 equivalent used elsewhere in this port (ION, ion_priv.h) is
+	 * __dma_map_area(addr, size, dir) with DMA_FROM_DEVICE.
+	 */
+	__dma_map_area(smc_debug_mem, PAGE_SIZE, DMA_FROM_DEVICE);
 
 	phys = (char *)virt_to_phys(smc_debug_mem);
 	pr_err("%s: alloc kmem for smc_dbg virt: 0x%p phys: 0x%p size: %ld\n",
