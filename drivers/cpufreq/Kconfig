@@ -241,8 +241,17 @@ depends on X86
 source "drivers/cpufreq/Kconfig.x86"
 endmenu
 
+# NOTE(arm64): this menu was "depends on ARM", which made every ARM cpufreq
+# driver unselectable on arm64 -- including the Exynos MP driver this SoC
+# needs.  The consequence is deferred and non-obvious: CONFIG_CPU_FREQ is on,
+# drivers/thermal/ipa.c (the Intelligent Power Arbiter) is on, and IPA calls
+# get_real_max_freq()/get_power_value()/exynos_cpufreq_init_done, which only
+# exynos-mp-cpufreq.c defines.  So the omission surfaced only at the vmlinux
+# link, as three undefined references, with no hint that a menu guard was the
+# cause.  Every driver under Kconfig.arm that genuinely needs 32-bit ARM
+# carries its own "depends on" line, so widening the menu is safe.
 menu "ARM CPU frequency scaling drivers"
-depends on ARM
+depends on ARM || ARM64
 source "drivers/cpufreq/Kconfig.arm"
 endmenu
 
