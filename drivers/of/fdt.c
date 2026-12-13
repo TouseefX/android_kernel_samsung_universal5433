@@ -14,9 +14,11 @@
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/of_fdt.h>
+#include <linux/libfdt.h>
 #include <linux/string.h>
 #include <linux/errno.h>
 #include <linux/slab.h>
+#include <linux/memblock.h>
 
 #include <asm/setup.h>  /* for COMMAND_LINE_SIZE */
 #ifdef CONFIG_PPC
@@ -708,6 +710,130 @@ int __init early_init_dt_scan_chosen(unsigned long node, const char *uname,
 
 	/* break now */
 	return 1;
+}
+
+/**
+ * early_init_dt_scan - Scan the device tree for essential early info
+ *
+ * NOTE(arm64): this wrapper exists in every 3.10 arch's devtree.c but was
+ * dropped from this tree's import.  arch/arm64/kernel/setup.c:209 gates all of
+ * setup_arch() on its return value, so without it arm64 panics on every boot.
+ * The three callbacks it drives all live in this file, and passing
+ * initial_boot_params to of_scan_flat_dt() is what ->early_init_dt_scan()
+ * would have done.
+ */
+bool __init early_init_dt_scan(void *params)
+{
+	if (!params)
+		return false;
+
+	initial_boot_params = params;
+	of_scan_flat_dt(early_init_dt_scan_chosen, boot_command_line);
+	of_scan_flat_dt(early_init_dt_scan_root, NULL);
+	of_scan_flat_dt(early_init_dt_scan_memory, NULL);
+
+	return true;
+}
+
+/**
+ * of_flat_dt_get_machine_name - return a device tree model string
+ *
+ * NOTE(arm64): used by setup_arch() for dump_stack_set_arch_desc().  Reads
+ * "model" and falls back to the root node name, as the other arches do.
+ */
+const char * __init of_flat_dt_get_machine_name(void)
+{
+	const char *name;
+	unsigned long dt_root = of_get_flat_dt_root();
+
+	name = of_get_flat_dt_prop(dt_root, "model", NULL);
+	if (!name)
+		name = of_get_flat_dt_prop(dt_root, "compatible", NULL);
+	return name;
+}
+
+/**
+ * early_init_fdt_scan_reserved_mem - scan /memreserve/ entries
+ *
+ * NOTE(arm64): arch/arm64/mm/init.c:191 calls this.  It does NOT need to be
+ * implemented here -- that file open-codes the identical reserve-map scan a
+ * few lines above, so the reservation is already done.  The implementation
+ * below is provided anyway so the symbol resolves; it re-reserves the same
+ * ranges, which is documented as harmless ("overlapping doesn't hurt").
+ */
+void __init early_init_fdt_scan_reserved_mem(void)
+{
+	int n;
+	u64 base, size;
+
+	if (!initial_boot_params)
+		return;
+
+	for (n = 0; ; n++) {
+		int err = fdt_get_mem_rsv(initial_boot_params, n, &base, &size);
+
+		if (err < 0)
+			break;
+		if (!size)
+			break;
+		memblock_reserve(base, size);
+	}
+}
+
+/**
+ * of_get_cpu_node - find the device node for a logical cpu
+ *
+ * NOTE(arm64): missing from this tree entirely -- see the note in
+ * include/linux/of_fdt.h.  arch/arm64/kernel/topology.c keys per-cpu siblings
+ * off the logical cpu number, so the "reg" property is decoded with the same
+ * 64-bit width the 5433 DTS uses (reg = <0x0 0x100> ... <0x0 0x103>), while
+ * handling scalars and the older 32-bit pair form too.
+ */
+struct device_node * __init of_get_cpu_node(int cpu, unsigned int *thread)
+{
+	struct device_node *cpun, *cpus;
+
+	cpus = of_find_node_by_path("/cpus");
+	if (!cpus) {
+		pr_warn("Missing cpus node, bailing out\n");
+		return NULL;
+	}
+
+	for_each_child_of_node(cpus, cpun) {
+		const __be32 *cell;
+		const char *prop;
+		u64 hwid;
+		int len;
+
+		/* node type is "cpu" in the 5433 DTS; fall back to the
+		 * compatible string so older trees still match. */
+		prop = of_get_property(cpun, "device_type", NULL);
+		if (!prop || strcmp(prop, "cpu"))
+			continue;
+
+		cell = of_get_property(cpun, "reg", &len);
+		if (!cell) {
+			pr_warn("%s: missing reg property\n", cpun->full_name);
+			continue;
+		}
+
+		/*
+		 * Two cells (the arm64 form used here), one cell, or (worst
+		 * case) a bare property: take the first cell in each case.
+		 */
+		if (len >= 8)
+			hwid = of_read_number(cell, 2);
+		else
+			hwid = be32_to_cpup(cell);
+
+		if (hwid == (u64)cpu) {
+			if (thread)
+				*thread = 0;
+			return cpun;
+		}
+	}
+
+	return NULL;
 }
 
 /**

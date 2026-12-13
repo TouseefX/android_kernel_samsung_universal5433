@@ -113,6 +113,13 @@ extern void __dma_flush_range(const void *, const void *);
  * dropping work.
  */
 #define dmac_flush_range(start, end)	__dma_flush_range((start), (end))
+/*
+ * NOTE(arm64): arm32 spells the unmap direction dmac_unmap_area(); arm64's
+ * implementation is __dma_unmap_area() (arch/arm64/mm/cache.S:293).  The ION
+ * import calls the arm32 name.  Same rename-without-updating-callers pattern
+ * as arch_timer_reg_write and exynos_smc.
+ */
+#define dmac_unmap_area(start, size, dir)	__dma_unmap_area((start), (size), (dir))
 
 #ifndef CONFIG_OUTER_CACHE
 static inline void outer_flush_range(phys_addr_t start, phys_addr_t end) { }

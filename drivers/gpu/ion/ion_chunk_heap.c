@@ -25,6 +25,9 @@
 #include <linux/vmalloc.h>
 #include "ion_priv.h"
 
+/* NOTE(arm64): dmac_unmap_area() and __dma_map_area() come from here. */
+#include <asm/cacheflush.h>
+
 #include <asm/mach/map.h>
 
 struct ion_chunk_heap {

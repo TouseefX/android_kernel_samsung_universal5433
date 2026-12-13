@@ -179,4 +179,20 @@ __irq_set_preflow_handler(unsigned int irq, irq_preflow_handler_t handler)
 #endif
 #endif
 
+
+/**
+ * irq_is_percpu - is this descriptor a per-cpu interrupt?
+ *
+ * NOTE(arm64): arch/arm64/kernel/perf_event.c:397,442 branch on this in both
+ * armpmu_reserve_hardware() and armpmu_release_hardware(), but 3.10 exposes
+ * the IRQ_PER_CPU bit only through the internal irq_desc flags -- no accessor
+ * existed, so both call sites were implicit-declaration warnings that turned
+ * into undefined references at link.  Tests the same bit the allocators do.
+ */
+static inline int irq_is_percpu(unsigned int irq)
+{
+	struct irq_desc *desc = irq_to_desc(irq);
+
+	return desc && (desc->status_use_accessors & IRQ_PER_CPU);
+}
 #endif

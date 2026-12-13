@@ -64,3 +64,37 @@ obj-$(CONFIG_CAL_SYS_PWRDOWN)  += pmu_cal_sys.o
 # paths call.  arch/arm gates it on CONFIG_CPU_IDLE; this Makefile had no line
 # for it at all.
 obj-$(CONFIG_CPU_IDLE)         += exynos-pm.o
+
+# NOTE(arm64): setup-exynos5-mipiphy.c defines exynos5_csis_phy_enable() and
+# exynos5_dism_phy_enable(), the only definitions in the tree (the arm32 copy
+# under arch/arm is not built for arm64).  Without it the vmlinux link fails
+# with five undefined references from the CSI and Decon MIPI-DSI drivers.
+# Ported to ioremap because it used the S5P_VA_SYSREG_* static mappings that
+# arm64 never installs.
+obj-$(CONFIG_SOC_EXYNOS5433)   += setup-exynos5-mipiphy.o
+
+# NOTE(arm64): drm_gsc_enable_locked() -- see the header of secmem-arm64.c.
+# The arm32 definition is a return 0 under CONFIG_SOC_EXYNOS5433, which is set
+# here, so this is behaviour-identical; s5p_mfc.c references it four times.
+obj-$(CONFIG_SOC_EXYNOS5433)   += secmem-arm64.o
+
+# NOTE(arm64): the FIMC-IS clock/power callbacks.  fimc-is-dt.c installs nine
+# of them into exynos_platform_fimc_is->{clk_cfg,clk_on,clk_off,print_*} and
+# the sensor DT parser installs six more; fimc-is-hw-ischain.c calls them
+# through those pointers at probe time (BUG_ON(!clk_cfg) at :238).  Only
+# arch/arm/mach-exynos defines them, and that directory is not built for arm64
+# -- 16 undefined references, the largest single cluster in the link.
+#
+# They port across unmodified: both files go through the clk and regulator
+# frameworks rather than poking clock registers, reference no S5P_VA_* mapping,
+# and every mach header they include also exists under arch/arm64/mach-exynos.
+obj-$(CONFIG_SOC_EXYNOS5433)   += setup-fimc-is.o setup-fimc-is-sensor.o
+
+# NOTE(arm64): g2d_cci_snoop_init/remove/control and g2d_dynamic_clock_gating.
+# The fimg2d driver calls all four (probe, remove, per-bitblt and two clock
+# paths), and dev-fimg2d.c is their only definition.  It needs no porting: it
+# reaches its SYSREG through ioremap() and every constant it uses lives in
+# plat/fimg2d.h, which exists on both arches.  Its static device registration is already
+# inside "#ifndef CONFIG_OF", and this build sets CONFIG_OF, so only the
+# helper functions are compiled in.
+obj-$(CONFIG_SOC_EXYNOS5433)   += dev-fimg2d.o

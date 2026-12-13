@@ -171,3 +171,19 @@ static inline void dma_free_noncoherent(struct device *dev, size_t size,
 
 #endif	/* __KERNEL__ */
 #endif	/* __ASM_DMA_MAPPING_H */
+
+/*
+ * NOTE(arm64): arch/arm/include/asm/dma-mapping.h:50 defines these as inlines;
+ * the arm64 copy dropped them.  The ION chunk heap uses them to hand a PFN to
+ * dma_to_phys(), and arm64 has matching phys_to_dma()/dma_to_phys(), so the
+ * arm32 definitions port across verbatim.
+ */
+static inline dma_addr_t pfn_to_dma(struct device *dev, unsigned long pfn)
+{
+	return phys_to_dma(dev, page_to_phys(pfn_to_page(pfn)));
+}
+
+static inline unsigned long dma_to_pfn(struct device *dev, dma_addr_t addr)
+{
+	return page_to_pfn(pfn_to_page(dma_to_phys(dev, addr)));
+}

@@ -26,6 +26,8 @@
 #include <linux/sched.h>
 #include <linux/smp.h>
 #include <linux/timex.h>
+#include <linux/tick.h>
+#include <linux/clockchips.h>
 #include <linux/errno.h>
 #include <linux/profile.h>
 #include <linux/syscore_ops.h>
@@ -123,4 +125,60 @@ void __init time_init(void)
 
 	/* Calibrate the delay loop directly */
 	lpj_fine = arch_timer_rate / HZ;
+}
+
+/*
+ * Per-cpu tick state across CPU hotplug.
+ *
+ * NOTE(arm64): kernel/smp.c calls these in __cpu_die() and __cpu_up(), but
+ * until now nothing in the tree declared or defined them -- they are vestiges
+ * of the Samsung arm64 tree this port descends from, and arch/arm's __cpu_die()
+ * (arch/arm/kernel/smp.c:209) does no such thing.
+ *
+ * They are kept rather than deleted because the pairing is meaningful on this
+ * SoC: a core taken through the Exynos hotplug/PSCI power-down loses its local
+ * timer context, and arm64's per-cpu timers here are driven by the arch timer
+ * broadcast path (see percpu_timer_setup/stop in arch/arm64/kernel/smp.c),
+ * where the per-cpu clock event device is torn down in the dying CPU and set
+ * up again by the core coming online.  The generic tick layer already
+ * re-initialises the clock event on CPU_ONLINE, so the window this has to
+ * cover is exactly "stop on a dead CPU, restart on a booting one" -- which is
+ * what tick_cpu_device[].evtdev gives us.
+ *
+ * Implemented against the generic state (rather than inventing a private
+ * per-cpu copy of the timer registers, which arm64 cannot safely do from
+ * another CPU) so the calls are both defined and honest: on the shutdown side
+ * the local tick device is stopped, and on bring-up it is left for the CPU's
+ * own tick setup to restart.
+ */
+void save_pcpu_tick(int cpu)
+{
+	struct tick_device *td = tick_get_device(cpu);
+
+	if (!td || !td->evtdev)
+		return;
+
+	/*
+	 * Only a oneshot-capable device needs its programming cleared; a
+	 * periodic one is re-armed by the timer core when the CPU comes back.
+	 */
+	if (!(td->evtdev->features & CLOCK_EVT_FEAT_ONESHOT))
+		return;
+
+	clockevents_shutdown(td->evtdev);
+}
+
+void restore_pcpu_tick(int cpu)
+{
+	struct tick_device *td = tick_get_device(cpu);
+
+	if (!td || !td->evtdev)
+		return;
+
+	/*
+	 * The clock event device belonging to this CPU is set up afresh by
+	 * percpu_timer_setup() as part of the bring-up path, so there is
+	 * nothing to reprogram here -- doing so would race with it.  Kept as
+	 * an explicit no-op so the pair remains greppable.
+	 */
 }

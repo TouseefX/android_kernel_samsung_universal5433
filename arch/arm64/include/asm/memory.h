@@ -138,6 +138,21 @@ static inline void *phys_to_virt(phys_addr_t x)
 /*
  * Drivers should NOT use these either.
  */
+/*
+ * NOTE(arm64): __pa_symbol() exists on x86/mips in this tree but not here,
+ * while map_entry_trampoline() (arch/arm64/mm/mmu.c:631,647) uses it for the
+ * KASLR trampoline -- a core_initcall on every arm64 boot, so this is not a
+ * corner case.
+ *
+ * __pa() is unsuitable for C-visible symbols: PHYS_OFFSET is the runtime
+ * variable memstart_addr, and __virt_to_phys() subtracts it.  Kernel image
+ * symbols sit at a fixed link-time offset from _text, so measure from there
+ * and add the kernel's physical text address, as the defining arches do.
+ */
+#define __pa_symbol(x) \
+	({ unsigned long v = (unsigned long)(x) - (unsigned long)_text; \
+	   (phys_addr_t)(v + virt_to_phys((unsigned long)_text)); })
+
 #define __pa(x)			__virt_to_phys((unsigned long)(x))
 #define __va(x)			((void *)__phys_to_virt((phys_addr_t)(x)))
 #define pfn_to_kaddr(pfn)	__va((pfn) << PAGE_SHIFT)

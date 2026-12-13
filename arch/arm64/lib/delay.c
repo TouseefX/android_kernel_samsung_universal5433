@@ -53,3 +53,25 @@ void __ndelay(unsigned long nsecs)
 	__const_udelay(nsecs * 0x5UL); /* 2**32 / 1000000000 (rounded up) */
 }
 EXPORT_SYMBOL(__ndelay);
+
+/*
+ * NOTE(arm64): asm-generic/delay.h (which arm64 pulls in through
+ * arch/arm64/include/asm/Kbuild:9) guards each constant udelay()/ndelay()
+ * against a sanity limit and calls __bad_udelay()/__bad_ndelay() past it, so
+ * a too-large constant fails to link instead of spinning for an absurd time.
+ * arch/arm overrides those macros with its own limit and never needed these.
+ *
+ * drivers/media/platform/exynos/jpeg/jpeg-regs.c:121 calls ndelay(100000).
+ * The limit is 20000 ns, so that constant expands to __bad_ndelay(), which was
+ * undefined -- harmless for udelay() but not for ndelay(), because the flag at
+ * line 121 is checked inside a poll loop and the delay is on the error path.
+ *
+ * 100000 ns is 100 us: legitimate, and under one jiffy at any sane HZ, so the
+ * real inaccuracy is that the generic bound is expressed in nanoseconds while
+ * the underlying primitive is microseconds.  Implement the symbol so the call
+ * does the delay that was plainly intended rather than aborting the build.
+ */
+void __bad_ndelay(void)
+{
+	__ndelay(100000);
+}

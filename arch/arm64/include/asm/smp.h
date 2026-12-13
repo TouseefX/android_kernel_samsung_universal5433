@@ -70,4 +70,13 @@ extern int __cpu_disable(void);
 extern void __cpu_die(unsigned int cpu);
 extern void cpu_die(void);
 
+
+/*
+ * NOTE(arm64): kernel/smp.c calls both from __cpu_die()/__cpu_up() with no
+ * declaration anywhere, so they compiled as implicit int and failed to link.
+ * Defined in arch/arm64/kernel/time.c; see the note there.
+ */
+extern void save_pcpu_tick(int cpu);
+extern void restore_pcpu_tick(int cpu);
+
 #endif /* ifndef __ASM_SMP_H */

@@ -35,7 +35,13 @@ obj-$(CONFIG_PCI_IOV) += iov.o
 #
 obj-$(CONFIG_X86) += setup-bus.o
 obj-$(CONFIG_ALPHA) += setup-bus.o setup-irq.o
+# NOTE(arm64): arch/arm64/kernel/pcibios.c provides pci_common_init_dev(),
+# which is the arm32 PCI setup path and calls both pci_fixup_irqs() (defined in
+# setup-irq.c) and the resource sizing in setup-bus.c.  Neither object was
+# built for arm64, so pci_fixup_irqs() was an undefined reference at link and
+# PCIe enumeration would have had no IRQ numbers even if it had linked.
 obj-$(CONFIG_ARM) += setup-bus.o setup-irq.o
+obj-$(CONFIG_ARM64) += setup-bus.o setup-irq.o
 obj-$(CONFIG_UNICORE32) += setup-bus.o setup-irq.o
 obj-$(CONFIG_PARISC) += setup-bus.o
 obj-$(CONFIG_SUPERH) += setup-bus.o setup-irq.o

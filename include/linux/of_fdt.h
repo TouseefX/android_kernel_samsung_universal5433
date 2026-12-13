@@ -111,6 +111,15 @@ extern void early_init_dt_setup_initrd_arch(unsigned long start,
 #endif
 
 /* Early flat tree scan hooks */
+/*
+ * NOTE(arm64): arm64's cpu_ops.c and topology.c call this, but it is declared
+ * in no header of this tree and defined in no file, so both call sites compiled
+ * with an implicit int declaration ("initialization makes pointer from integer
+ * without a cast" at cpu_ops.c:81 and topology.c:63,290) and then failed to
+ * link.  Defined in drivers/of/fdt.c next to the other flat-tree scanners.
+ */
+extern struct device_node *of_get_cpu_node(int cpu, unsigned int *thread);
+
 extern int early_init_dt_scan_root(unsigned long node, const char *uname,
 				   int depth, void *data);
 

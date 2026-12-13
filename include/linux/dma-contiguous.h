@@ -145,4 +145,18 @@ int dma_contiguous_isolate(struct device *dev)
 
 #endif
 
+
+/*
+ * NOTE(arm64): every arch that supports CMA pulls its own
+ * <asm/dma-contiguous.h> in from here (mainline does this at the foot of this
+ * header).  This tree's copy does not, so who declares dev_get_cma_area()
+ * depended on whether the including file also happened to include the asm
+ * header directly.  arch/arm64/mm/dma-mapping.c does not, so
+ * atomic_pool_init() and __dma_free_noncoherent() referenced it as undefined.
+ * Including it here matches the other arches and makes the accessors
+ * unconditional for anything that includes this header.
+ */
+#ifdef CONFIG_CMA
+#include <asm/dma-contiguous.h>
+#endif
 #endif

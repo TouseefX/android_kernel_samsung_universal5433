@@ -114,13 +114,19 @@ void *ion_carveout_heap_map_kernel(struct ion_heap *heap,
 				   struct ion_buffer *buffer)
 {
 	void *ret;
-	int mtype = MT_MEMORY_NONCACHED;
 
-	if (buffer->flags & ION_FLAG_CACHED)
-		mtype = MT_MEMORY;
+	/*
+	 * NOTE(arm64): __arm_ioremap() is an arm32 internal (arch/arm/mm/
+	 * ioremap.c) and the MT_MEMORY_* cache policies do not exist on arm64.
+	 * The arm64 spelling of the same two cases is __ioremap() with an
+	 * explicit pgprot: PROT_NORMAL for the cached carveout and
+	 * PROT_NORMAL_NC for the non-cached one, which is exactly what
+	 * ioremap_wc() expands to.
+	 */
+	pgprot_t prot = (buffer->flags & ION_FLAG_CACHED) ?
+			__pgprot(PROT_NORMAL) : __pgprot(PROT_NORMAL_NC);
 
-	ret = __arm_ioremap(buffer->priv_phys, buffer->size,
-			      mtype);
+	ret = __ioremap(buffer->priv_phys, buffer->size, prot);
 	if (ret == NULL)
 		return ERR_PTR(-ENOMEM);
 
@@ -130,7 +136,7 @@ void *ion_carveout_heap_map_kernel(struct ion_heap *heap,
 void ion_carveout_heap_unmap_kernel(struct ion_heap *heap,
 				    struct ion_buffer *buffer)
 {
-	__arm_iounmap(buffer->vaddr);
+	__iounmap(buffer->vaddr);
 	buffer->vaddr = NULL;
 	return;
 }

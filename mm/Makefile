@@ -68,5 +68,8 @@ obj-$(CONFIG_ZBUD)	+= zbud.o
 obj-$(CONFIG_ZPOOL)	+= zpool.o
 obj-$(CONFIG_ZSMALLOC)	+= zsmalloc.o
 obj-$(CONFIG_CMA)	+= cma.o
+# NOTE: coherent-DMA remap helpers needed by arm64's dma-mapping.c; see the
+# header of mm/dma-contiguous.c.  Not the upstream file of the same name.
+obj-$(CONFIG_CMA)	+= dma-contiguous.o
 obj-$(CONFIG_HARDENED_USERCOPY) += usercopy.o
 obj-$(CONFIG_PAGE_BOOST_RECORDING) += io_record.o
