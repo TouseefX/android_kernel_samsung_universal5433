@@ -421,3 +421,38 @@ config BOARD_ZENLTE_UNI
 	bool "Samsung Galaxy S6 Edge+ (F/I/S/K/W8/T)"
 	depends on SOC_EXYNOS7420 && BOARD_7420_UNIFY
 	default n
+
+config EXYNOS5433_BTS
+	bool "Enable EXYNOS5433 BTS"
+	depends on SOC_EXYNOS5433
+	---help---
+	  Enable BTS (Bus Transaction Statistics) support for EXYNOS5433
+
+config EXYNOS5_DYNAMIC_CPU_HOTPLUG
+	bool "Dynamic CPU Hotplug support"
+	depends on CPU_FREQ
+	---help---
+	  Dynamic CPU hotplug for EXYNOS5 series
+
+config EXYNOS5_DYNAMIC_CPU_HOTPLUG_SLEEP_PREPARE
+	int "Sleep prepare time in ms before dynamic hotplug"
+	depends on EXYNOS5_DYNAMIC_CPU_HOTPLUG
+	default 1
+
+config PC_ITERATION
+	bool "Enable performance counter iteration"
+	default n
+
+config BOARD_GTS210LTEXX
+	bool "Samsung Tab S2 9.7 LTE"
+	default n
+
+config SOC_EXYNOS5433_REV_0
+	bool "Rev 0.0"
+	depends on SOC_EXYNOS5433
+	default y
+
+config SOC_EXYNOS5433_REV_1
+	bool "Rev 1.0"
+	depends on SOC_EXYNOS5433
+	default n

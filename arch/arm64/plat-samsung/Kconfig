@@ -1,7 +1,48 @@
-# arch/arm/plat-samsung/Kconfig
+# arch/arm64/plat-samsung/Kconfig
 #
-# Copyright 2009 Simtec Electronics
+# Ported from arch/arm/plat-samsung/Kconfig (the 32-bit tree that boots).
+# Only the symbols arm64 actually needs are carried over; the arm32 file
+# defines 79, most of which are legacy S3C24xx/S5P device helpers with no
+# arm64 consumer.
 #
-# Licensed under GPLv2
+# Previously this file was a "Dummy file", so PLAT_SAMSUNG was never
+# defined for arm64 and therefore SERIAL_SAMSUNG -- the console -- could
+# not be enabled at all.
 
-# Dummy file
+config PLAT_SAMSUNG
+	bool
+	depends on ARCH_EXYNOS
+	default y
+	select GENERIC_IRQ_CHIP
+	select NO_IOPORT
+	help
+	  Base platform code for Samsung SoC based systems.
+
+config S3C_LOWLEVEL_UART_PORT
+	int "S3C UART to use for low-level messages"
+	depends on PLAT_SAMSUNG
+	default 0
+	help
+	  Choice of which UART port to use for the low-level messages,
+	  such as the `Uncompressing...' at start time.
+
+config S3C_BOOT_ERROR_RESET
+	bool "S3C Reboot on decompression error"
+	depends on PLAT_SAMSUNG
+	help
+	  Say y here to use the watchdog to reset the system if the
+	  kernel decompressor detects an error during decompression.
+
+config S3C_BOOT_UART_FORCE_FIFO
+	bool "Force UART FIFO on during boot process"
+	depends on PLAT_SAMSUNG
+	default y
+	help
+	  Say Y here to force the UART FIFOs on during the kernel
+	  uncompressor.
+
+config S5P_PM
+	bool
+	depends on PLAT_SAMSUNG
+	help
+	  Common code for power management support on S5P and newer SoCs.
