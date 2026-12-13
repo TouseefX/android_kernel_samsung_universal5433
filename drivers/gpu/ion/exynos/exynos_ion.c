@@ -28,6 +28,9 @@
 #include <linux/pagemap.h>
 #include <linux/dma-mapping.h>
 #include <linux/seq_file.h>
+
+/* NOTE(arm64): dmac_unmap_area(), used at :1066 and :1068. */
+#include <asm/cacheflush.h>
 #include <linux/of.h>
 #include <linux/of_fdt.h>
 #include <linux/plist.h>
