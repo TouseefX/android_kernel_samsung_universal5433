@@ -26,3 +26,7 @@ obj-$(CONFIG_SAMSUNG_DMADEV)   += dma-ops.o
 # plat/pm.h and called from mach-exynos/common.c but were only ever defined in
 # arch/arm/plat-samsung/{pm.c,s5p-irq-pm.c}, neither of which exists here.
 obj-$(CONFIG_S5P_PM)           += pm-irq.o
+
+# NOTE(arm64): s3c_cpu_resume / firmware_ops / arch_send_wakeup_ipi_mask are
+# arm32 suspend-path symbols with no AArch64 counterpart.  See sleep-arm64.c.
+obj-$(CONFIG_SUSPEND)          += sleep-arm64.o
