@@ -43,23 +43,19 @@ jobs:
       - name: configure 5433
         run: |
           set -e
-          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- O=out defconfig >/dev/null
-          scripts/config --file out/.config \
-            -e ARCH_EXYNOS -e ARCH_EXYNOS5 -e SOC_EXYNOS5433 -e MACH_UNIVERSAL5433 \
-            -e ARM64 -e USE_OF -e CLKSRC_OF -e PINCTRL -e PINCTRL_EXYNOS -e ARM_AMBA \
-            -e PM -e PM_GENERIC_DOMAINS -e S5P_PM -e COMMON_CLK -e ARM_ARCH_TIMER \
-            -e SMP -e CPU_IDLE -e MULTI_IRQ_HANDLER -e GENERIC_CLOCKEVENTS \
-            -e BLK_DEV_INITRD -e CC_OPTIMIZE_FOR_SIZE
-          # keep the build small: no modules, no debug info
-          scripts/config --file out/.config -d MODULES -d DEBUG_INFO -d DEBUG_INFO_DWARF4
-          # COMPAT pulls ../../arm/kernel/opcodes.o (ARM32) into the AArch64 build;
-          # KGDB needs KGDB_COMPILED_DBG_BRK_IMM which this tree never defines.
-          scripts/config --file out/.config -d COMPAT -d KGDB -d KGDB_SERIAL_CONSOLE -d KDB
-          # CAL-SYS needs S3C_ADDR_BASE = VMALLOC_START+0xF6000000, which cannot be
-          # resolved from plat/map-base.h on arm64 (circular include). Excluded.
-          scripts/config --file out/.config -d CAL_SYS_PWRDOWN
-          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- O=out olddefconfig >/dev/null
-          grep -E "^CONFIG_(SOC_EXYNOS5433|MACH_UNIVERSAL5433)=y" out/.config
+          # Build from the real 5433 config (derived from the 32-bit kernel
+          # that boots this device), NOT arch/arm64/configs/defconfig, which
+          # is the generic ARM VExpress reference board and has no block
+          # device, no MMC and no ext4.
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-android- O=out \
+               exynos5433-gts210ltexx_defconfig
+          echo "--- config sanity (these must all be =y or the kernel cannot mount /data) ---"
+          grep -E "^CONFIG_(BLOCK|MMC|MMC_DW|MMC_DW_EXYNOS|EXT4_FS|SERIAL_SAMSUNG|SERIAL_SAMSUNG_CONSOLE|PINCTRL_EXYNOS|SOC_EXYNOS5433|MACH_UNIVERSAL5433|PLAT_SAMSUNG)=" out/.config
+          echo "--- must be absent: VExpress leftovers ---"
+          grep -c "^CONFIG_ARCH_VEXPRESS=y" out/.config && { echo "FAIL: VExpress still set"; exit 1; } || echo "ok: no VExpress"
+          echo "--- TIMA_RKP must be off (no arm64 implementation; see ARM64-SECURITY-CONFIG-AUDIT.md) ---"
+          grep -c "^CONFIG_TIMA_RKP=y" out/.config && { echo "FAIL: TIMA_RKP set"; exit 1; } || echo "ok: TIMA_RKP off"
+          echo "config symbols: $(grep -c '^CONFIG_' out/.config)"
 
       - name: FULL BUILD with -k
         run: |
