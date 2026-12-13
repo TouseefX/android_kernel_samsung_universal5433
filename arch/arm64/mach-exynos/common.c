@@ -37,6 +37,7 @@
 #include <asm/hardware/cache-l2x0.h>
 #include <asm/mach/map.h>
 #include <asm/mach/irq.h>
+#include <linux/dma-direction.h>
 #include <asm/cacheflush.h>
 
 #include <mach/regs-irq.h>
