@@ -38,7 +38,6 @@ struct device_node;
 void combiner_init(void __iomem *combiner_base, struct device_node *np,
 			unsigned int max_nr, int irq_base);
 
-extern struct smp_operations exynos_smp_ops;
 extern void exynos_cpu_die(unsigned int cpu);
 
 /* NOTE(arm64): the port dropped these two from common.h, yet common.c

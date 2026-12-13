@@ -21,3 +21,8 @@ obj-y				+= init.o cpu.o
 # samsung_dmadev_get_ops'.  mach/dma.h is byte-identical between the two
 # arches, so the file is a straight copy.
 obj-$(CONFIG_SAMSUNG_DMADEV)   += dma-ops.o
+
+# NOTE(arm64): s3c_irq_wake / s3c_irqext_wake / s3c_pm_init are declared in
+# plat/pm.h and called from mach-exynos/common.c but were only ever defined in
+# arch/arm/plat-samsung/{pm.c,s5p-irq-pm.c}, neither of which exists here.
+obj-$(CONFIG_S5P_PM)           += pm-irq.o

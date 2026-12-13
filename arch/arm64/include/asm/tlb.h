@@ -54,6 +54,43 @@ static inline void tlb_flush(struct mmu_gather *tlb)
 	__flush_tlb_range(&vma, tlb->start, tlb->end, true);
 }
 
+/*
+ * NOTE(arm64): asm-generic/tlb.h requires the arch to supply
+ * __tlb_remove_tlb_entry(), tlb_start_vma() and tlb_end_vma(); it only
+ * default-guards __tlb_remove_pmd_tlb_entry().  arch/arm satisfies that by
+ * defining its own tlb_remove_tlb_entry() *before* including asm-generic/tlb.h,
+ * which shadows the generic macro so __tlb_remove_tlb_entry is never expanded.
+ * This file defines none of the four and includes asm-generic/tlb.h, so
+ * mm/memory.c and mm/mmu_gather.c ended up referencing all three as extern
+ * symbols -- the vmlinux link errors.
+ *
+ * AArch64 has no VIVT cache to maintain across a PTE change and no
+ * per-architecture bookkeeping to do per entry, so the entry hook is empty;
+ * tlb_flush() above does the real work at the end of the range, which is the
+ * hook the generic layer does require.
+ */
+#ifndef __tlb_remove_tlb_entry
+#define __tlb_remove_tlb_entry(tlb, ptep, address)	do { } while (0)
+#endif
+
+#ifndef tlb_start_vma
+static inline void tlb_start_vma(struct mmu_gather *tlb,
+				 struct vm_area_struct *vma)
+{
+	if (!tlb->fullmm)
+		flush_cache_range(vma, vma->vm_start, vma->vm_end);
+}
+#endif
+
+#ifndef tlb_end_vma
+static inline void tlb_end_vma(struct mmu_gather *tlb,
+			       struct vm_area_struct *vma)
+{
+	if (!tlb->fullmm)
+		tlb_flush(tlb);
+}
+#endif
+
 static inline void __pte_free_tlb(struct mmu_gather *tlb, pgtable_t pte,
 				  unsigned long addr)
 {

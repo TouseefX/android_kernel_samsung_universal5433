@@ -17,7 +17,13 @@ obj-$(CONFIG_SOC_EXYNOS5433)   += asv-exynos5433.o asv-exynos5433_cal.o
 obj-$(CONFIG_SOC_EXYNOS5433)   += pm_domains-exynos5433.o otp.o
 obj-$(CONFIG_SOC_EXYNOS5433)   += pmu-exynos5433.o
 obj-$(CONFIG_EXYNOS5433_BTS)   += bts-exynos5433.o
-obj-$(CONFIG_EXYNOS_SS)        += exynos-ss.o
+# NOTE(arm64): this read CONFIG_EXYNOS_SS, which is not a Kconfig symbol
+# anywhere in the tree -- so exynos-ss.o was never built, while
+# kernel/softirq.c and kernel/panic.c call exynos_ss_softirq() and
+# exynos_ss_early_dump() unconditionally (their mach/exynos-ss.h no-op macros
+# do not win in those TUs).  arch/arm gates it on CONFIG_EXYNOS_SNAPSHOT,
+# which exists as a menuconfig.  Use the real symbol.
+obj-$(CONFIG_EXYNOS_SNAPSHOT)  += exynos-ss.o
 
 # NOTE(arm64): cpuidle.c is the EXYNOS5430 driver and cpuidle-exynos5433.c is
 # the 5433 one.  Both define enable_mask_lock and log_en, so only one may be

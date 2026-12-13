@@ -76,7 +76,18 @@ DT_MACHINE_START(UNIVERSAL5433, "UNIVERSAL5433")
 	 * arm32 machine descriptor set them here, but on arm64 they are dead
 	 * pointers, and neither exynos5_init_irq() nor exynos_init_time()
 	 * exists in the arm64 tree. */
-	.smp		= smp_ops(exynos_smp_ops),
+	/* NOTE(arm64): arm32 filled this with exynos_smp_ops from platsmp.c
+	 * (smp_init_cpus / prepare_cpus / boot_secondary / cpu_die).  None of
+	 * that exists in the arm64 tree, and none of it is wanted: on AArch64
+	 * secondary CPUs are brought up through PSCI, which the ported device
+	 * tree already says for every cpu node --
+	 *     enable-method = "psci";
+	 * arch/arm64/kernel/smp.c falls back to set_smp_ops_by_method() on the
+	 * DT when the machine descriptor supplies nothing, so leaving .smp
+	 * empty selects the PSCI path.  Setting it to a non-existent
+	 * exynos_smp_ops gave 'undefined reference to exynos_smp_ops' with no
+	 * possible definition.
+	 */
 	.map_io		= universal5433_dt_map_io,
 	.init_early	= universal5433_dt_init_early,
 	.init_machine	= universal5433_dt_machine_init,
