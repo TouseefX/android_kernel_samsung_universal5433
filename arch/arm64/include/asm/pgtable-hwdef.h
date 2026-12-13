@@ -16,6 +16,14 @@
 #ifndef __ASM_PGTABLE_HWDEF_H
 #define __ASM_PGTABLE_HWDEF_H
 
+/* NOTE(arm64): _AC() is used below but <linux/const.h> was never included
+ * here.  In practice it arrives transitively (memory.h includes it, and
+ * memory.h is normally first), so the sizes expand correctly -- but that is
+ * an accident of include order, not a guarantee.  Include it explicitly, as
+ * later arm64 trees do.
+ */
+#include <linux/const.h>
+
 #define PTRS_PER_PTE		(1 << (PAGE_SHIFT - 3))
 
 /*

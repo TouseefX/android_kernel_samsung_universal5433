@@ -605,8 +605,17 @@ static void __init *pgd_pgtable_alloc(unsigned long size)
 	BUG_ON(size != PAGE_SIZE);
 
 	ptr = (void *)__get_free_page(PGALLOC_GFP);
-	if (!ptr || !pgtable_page_ctor(virt_to_page(ptr)))
+	/* NOTE(arm64): pgtable_page_ctor() returns void, so '!pgtable_page_ctor()'
+	 * is 'invalid use of void expression' -- the pgtable.h:47 error that
+	 * survived every other fix.  Upstream gates the return-test on
+	 * USE_SPLIT_PTLOCKS (where the ctor is a macro yielding a value); in the
+	 * !USE_SPLIT_PTLOCKS path it is a static inline void and the test is
+	 * simply not written.  This is the arm64 3.10 layout ported to a tree
+	 * whose mm.h follows that convention, so follow it.
+	 */
+	if (!ptr)
 		BUG();
+	pgtable_page_ctor(virt_to_page(ptr));
 
 	/* Ensure the zeroed page is visible to the page table walker */
 	dsb(ishst);

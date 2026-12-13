@@ -100,7 +100,15 @@
 
 extern phys_addr_t		memstart_addr;
 /* PHYS_OFFSET - the physical address of the start of memory. */
-#define PHYS_OFFSET		({ memstart_addr; })
+/* NOTE(arm64): PHYS_OFFSET was '({ memstart_addr; })', a GNU statement
+ * expression, whose type is void.  Every conversion built on it therefore
+ * had type void: __virt_to_phys() -> __pa() -> virt_to_page() ->
+ * pfn_to_page().  That is harmless on its own, but it turns any *use* of
+ * the result into 'invalid use of void expression' -- which is exactly why
+ * mmu.c:608 failed inside a boolean test and nothing else did.  Cast to
+ * phys_addr_t: same value, and the expression gets a type.
+ */
+#define PHYS_OFFSET		((phys_addr_t)memstart_addr)
 
 /*
  * PFNs are used to describe any physical page; this means
