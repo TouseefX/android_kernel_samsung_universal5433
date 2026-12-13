@@ -19,7 +19,14 @@ obj-$(CONFIG_SOC_EXYNOS5433)   += pmu-exynos5433.o
 obj-$(CONFIG_EXYNOS5433_BTS)   += bts-exynos5433.o
 obj-$(CONFIG_EXYNOS_SS)        += exynos-ss.o
 
+# NOTE(arm64): cpuidle.c is the EXYNOS5430 driver and cpuidle-exynos5433.c is
+# the 5433 one.  Both define enable_mask_lock and log_en, so only one may be
+# linked.  arch/arm/mach-exynos/Makefile already encodes that with a
+# SOC_EXYNOS5430 / SOC_EXYNOS5433 ifeq pair; this tree had lost it and built
+# both, which fails at link time with 'multiple definition of log_en'.
+ifeq ($(CONFIG_SOC_EXYNOS5430),y)
 obj-$(CONFIG_CPU_IDLE)         += cpuidle.o
+endif
 
 ifeq ($(CONFIG_SOC_EXYNOS5433),y)
 obj-$(CONFIG_SUSPEND)          += pm-exynos5433.o
