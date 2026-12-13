@@ -1536,7 +1536,18 @@ static long ion_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 		if (IS_ERR(handle))
 			return PTR_ERR(handle);
 
-		data.handle = (ion_user_handle_t)handle->id;
+		/*
+		 * NOTE(arm64): ion_user_handle_t is declared as "struct ion_handle *"
+		 * in the uapi header, but what is actually passed to userspace is the
+		 * integer ->id from the client's idr.  The old code did
+		 *     data.handle = (ion_user_handle_t)handle->id;
+		 * which is an int-to-pointer cast, and the inverse (int)data.handle
+		 * a pointer-to-int cast.  It worked only because both directions
+		 * truncate to 32 bits.  Go through intptr_t so the round trip is
+		 * explicit and pointer-width correct; the userspace-visible value is
+		 * unchanged (still the id).
+		 */
+		data.handle = (ion_user_handle_t)(intptr_t)handle->id;
 
 		if (copy_to_user((void __user *)arg, &data, sizeof(data))) {
 			ion_free(client, handle);
@@ -1552,11 +1563,11 @@ static long ion_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 		if (copy_from_user(&data, (void __user *)arg,
 				   sizeof(struct ion_handle_data)))
 			return -EFAULT;
-		handle = ion_handle_get_by_id(client, (int)data.handle);
+		handle = ion_handle_get_by_id(client, (int)(intptr_t)data.handle);
 		if (IS_ERR(handle)) {
 			pr_debug("%s: failed to get a valid ion handle "
 					"(pid=%d, uhandle=%d)\n", __func__,
-					client->pid, (int)data.handle);
+					client->pid, (int)(intptr_t)data.handle);
 			return PTR_ERR(handle);
 		}
 
@@ -1572,7 +1583,7 @@ static long ion_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 
 		if (copy_from_user(&data, (void __user *)arg, sizeof(data)))
 			return -EFAULT;
-		handle = ion_handle_get_by_id(client, (int)data.handle);
+		handle = ion_handle_get_by_id(client, (int)(intptr_t)data.handle);
 		if (IS_ERR(handle))
 			return PTR_ERR(handle);
 		data.fd = ion_share_dma_buf_fd(client, handle);
@@ -1595,7 +1606,7 @@ static long ion_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 		if (IS_ERR(handle))
 			ret = PTR_ERR(handle);
 		else
-			data.handle = (ion_user_handle_t)handle->id;
+			data.handle = (ion_user_handle_t)(intptr_t)handle->id;
 
 		if (copy_to_user((void __user *)arg, &data,
 				 sizeof(struct ion_fd_data)))
