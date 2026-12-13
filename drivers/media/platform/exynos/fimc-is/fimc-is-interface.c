@@ -2644,8 +2644,8 @@ p_err:
 }
 
 int fimc_is_hw_memdump(struct fimc_is_interface *this,
-	u32 start,
-	u32 end)
+	u32 *start,
+	u32 *end)
 {
 	int ret = 0;
 	u32 *cur;
@@ -2658,14 +2658,14 @@ int fimc_is_hw_memdump(struct fimc_is_interface *this,
 		goto p_err;
 	}
 
-	cur = (u32 *)start;
+	cur = start;
 	items = 0;
 	offset = 0;
 
 	memset(sentence, 0, sizeof(sentence));
-	printk(KERN_ERR "Memory Dump(0x%08X ~ 0x%08X)\n", start, end);
+	printk(KERN_ERR "Memory Dump(%p ~ %p)\n", start, end);
 
-	while ((u32)cur <= end) {
+	while (cur <= end) {
 		if (!(items % 8)) {
 			printk(KERN_ERR "%s", sentence);
 			offset = 0;

@@ -144,7 +144,7 @@ static void s5p_mipi_dsi_long_data_wr(struct mipi_dsim_device *dsim, u8 *data0, 
 }
 
 int s5p_mipi_dsi_wr_data(struct mipi_dsim_device *dsim, unsigned int data_id,
-	unsigned int data0, unsigned int data1)
+	u8 *data0, unsigned int data1)
 {
 	int ret = 0, i;
 	unsigned long wr_timeout = MIPI_WR_TIMEOUT;

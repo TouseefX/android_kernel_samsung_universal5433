@@ -1429,8 +1429,8 @@ static void __fimc_is_fault_handler(struct device *dev)
 		fimc_is_hw_logdump(&core->interface);
 		/* dump FW page table 1nd(~16KB), 2nd(16KB~32KB) */
 		fimc_is_hw_memdump(&core->interface,
-			core->minfo.kvaddr + 0x010F8000 /* TTB_BASE ~ 32KB */,
-			core->minfo.kvaddr + 0x010F8000 + 0x8000);
+			(u32 *)((u8 *)core->minfo.kvaddr + 0x010F8000) /* TTB_BASE ~ 32KB */,
+			(u32 *)((u8 *)core->minfo.kvaddr + 0x010F8000 + 0x8000));
 
 		/* REAR SENSOR */
 		sensor = &core->sensor[0];

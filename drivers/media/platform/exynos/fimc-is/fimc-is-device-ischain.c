@@ -1496,7 +1496,7 @@ int fimc_is_ischain_power(struct fimc_is_device_ischain *device, int on)
 #endif /* defined(CONFIG_SOC_EXYNOS5422) */
 		/* 4. A5 start address setting */
 		mdbgd_ischain("imemory.base(dvaddr) : 0x%08x\n", device, device->imemory.dvaddr);
-		mdbgd_ischain("imemory.base(kvaddr) : 0x%08X\n", device, device->imemory.kvaddr);
+		mdbgd_ischain("imemory.base(kvaddr) : %p\n", device, device->imemory.kvaddr);
 
 		if (!device->imemory.dvaddr) {
 			merr("firmware device virtual is null", device);
@@ -1590,7 +1590,7 @@ static int fimc_is_itf_s_param(struct fimc_is_device_ischain *device,
 	 * read, so this corrupted whatever the truncated address landed on.
 	 * Keep them as pointers and do the byte arithmetic on unsigned char *.
 	 */
-	u32 *dst_base, *src_base;
+	u8 *dst_base, *src_base;
 
 	BUG_ON(!device);
 
@@ -1600,8 +1600,8 @@ static int fimc_is_itf_s_param(struct fimc_is_device_ischain *device,
 			BUG();
 		}
 
-		dst_base = device->is_region->parameter;
-		src_base = frame->shot->ctl.entry.parameter;
+		dst_base = (u8 *)&device->is_region->parameter;
+		src_base = (u8 *)frame->shot->ctl.entry.parameter;
 
 		for (index = 0; lindex && (index < 32); index++) {
 			flag = 1 << index;
@@ -1653,7 +1653,7 @@ static void * fimc_is_itf_g_param(struct fimc_is_device_ischain *device,
 	u32 index)
 {
 	/* NOTE(arm64): addresses, not numbers -- see fimc_is_itf_s_param() */
-	u32 *dst_base, *src_base;
+	u8 *dst_base, *src_base;
 	u8 *dst_param, *src_param;
 
 	BUG_ON(!device);
@@ -1664,13 +1664,13 @@ static void * fimc_is_itf_g_param(struct fimc_is_device_ischain *device,
 			BUG();
 		}
 
-		dst_base = frame->shot->ctl.entry.parameter;
+		dst_base = (u8 *)frame->shot->ctl.entry.parameter;
 		dst_param = (u8 *)dst_base + (index * PARAMETER_MAX_SIZE);
-		src_base = device->is_region->parameter;
+		src_base = (u8 *)&device->is_region->parameter;
 		src_param = (u8 *)src_base + (index * PARAMETER_MAX_SIZE);
 		memcpy(dst_param, src_param, PARAMETER_MAX_SIZE);
 	} else {
-		dst_base = device->is_region->parameter;
+		dst_base = (u8 *)&device->is_region->parameter;
 		dst_param = (u8 *)dst_base + (index * PARAMETER_MAX_SIZE);
 	}
 
@@ -7436,8 +7436,9 @@ int fimc_is_ischain_isp_callback(struct fimc_is_device_ischain *device,
 #ifdef PRINT_PARAM
 	if (frame->fcount == 1) {
 		fimc_is_hw_memdump(device->interface,
-			(u32) &device->is_region->parameter,
-			(u32) &device->is_region->parameter + sizeof(device->is_region->parameter));
+			(u32 *)&device->is_region->parameter,
+			(u32 *)((u8 *)&device->is_region->parameter +
+				sizeof(device->is_region->parameter)));
 	}
 #endif
 

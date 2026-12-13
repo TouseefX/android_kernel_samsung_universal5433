@@ -273,7 +273,7 @@ static void prepare_dma(struct s3c64xx_spi_dma_data *dma,
 		config.maxburst = modecfg & S3C64XX_SPI_MODE_4BURST ?
 			S3C64XX_SPI_DMA_4BURST_LEN :
 			S3C64XX_SPI_DMA_1BURST_LEN;
-		sdd->ops->config((enum dma_ch)sdd->rx_dma.ch, &config);
+		sdd->ops->config(sdd->rx_dma.ch, &config);
 	} else {
 		sdd = container_of((void *)dma,
 			struct s3c64xx_spi_driver_data, tx_dma);
@@ -284,7 +284,7 @@ static void prepare_dma(struct s3c64xx_spi_dma_data *dma,
 		config.maxburst = modecfg & S3C64XX_SPI_MODE_4BURST ?
 			S3C64XX_SPI_DMA_4BURST_LEN :
 			S3C64XX_SPI_DMA_1BURST_LEN;
-		sdd->ops->config((enum dma_ch)sdd->tx_dma.ch, &config);
+		sdd->ops->config(sdd->tx_dma.ch, &config);
 	}
 
 	info.cap = DMA_SLAVE;
@@ -294,8 +294,8 @@ static void prepare_dma(struct s3c64xx_spi_dma_data *dma,
 	info.direction = dma->direction;
 	info.buf = buf;
 
-	sdd->ops->prepare((enum dma_ch)dma->ch, &info);
-	sdd->ops->trigger((enum dma_ch)dma->ch);
+	sdd->ops->prepare(dma->ch, &info);
+	sdd->ops->trigger(dma->ch);
 }
 
 static int acquire_dma(struct s3c64xx_spi_driver_data *sdd)
@@ -309,10 +309,10 @@ static int acquire_dma(struct s3c64xx_spi_driver_data *sdd)
 	req.client = &s3c64xx_spi_dma_client;
 
 	if (sdd->rx_dma.ch == NULL)
-		sdd->rx_dma.ch = (void *)sdd->ops->request(sdd->rx_dma.dmach,
+		sdd->rx_dma.ch = sdd->ops->request(sdd->rx_dma.dmach,
 							&req, dev, "rx");
 	if (sdd->tx_dma.ch == NULL)
-		sdd->tx_dma.ch = (void *)sdd->ops->request(sdd->tx_dma.dmach,
+		sdd->tx_dma.ch = sdd->ops->request(sdd->tx_dma.dmach,
 							&req, dev, "tx");
 
 	return 1;
@@ -353,9 +353,9 @@ static int s3c64xx_spi_unprepare_transfer(struct spi_master *spi)
 	struct s3c64xx_spi_info *sci = sdd->cntrlr_info;
 	/* Free DMA channels */
 	if (sci->dma_mode == DMA_MODE) {
-		sdd->ops->release((enum dma_ch)sdd->rx_dma.ch,
+		sdd->ops->release(sdd->rx_dma.ch,
 						&s3c64xx_spi_dma_client);
-		sdd->ops->release((enum dma_ch)sdd->tx_dma.ch,
+		sdd->ops->release(sdd->tx_dma.ch,
 						&s3c64xx_spi_dma_client);
 		sdd->rx_dma.ch = NULL;
 		sdd->tx_dma.ch = NULL;
@@ -373,7 +373,7 @@ static int s3c64xx_spi_unprepare_transfer(struct spi_master *spi)
 static void s3c64xx_spi_dma_stop(struct s3c64xx_spi_driver_data *sdd,
 				 struct s3c64xx_spi_dma_data *dma)
 {
-	sdd->ops->stop((enum dma_ch)dma->ch);
+	sdd->ops->stop(dma->ch);
 }
 #else
 
@@ -1857,9 +1857,9 @@ static int s3c64xx_spi_runtime_suspend(struct device *dev)
 
 	/* Free DMA channels */
 	if (sci->dma_mode == DMA_MODE && sdd->is_probed && sdd->ops != NULL) {
-		sdd->ops->release((enum dma_ch)sdd->rx_dma.ch,
+		sdd->ops->release(sdd->rx_dma.ch,
 						&s3c64xx_spi_dma_client);
-		sdd->ops->release((enum dma_ch)sdd->tx_dma.ch,
+		sdd->ops->release(sdd->tx_dma.ch,
 						&s3c64xx_spi_dma_client);
 		sdd->rx_dma.ch = NULL;
 		sdd->tx_dma.ch = NULL;

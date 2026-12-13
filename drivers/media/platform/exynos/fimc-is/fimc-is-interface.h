@@ -181,9 +181,10 @@ int print_req_work_list(struct fimc_is_work_list *this);
 int fimc_is_hw_msg_test(struct fimc_is_interface *this, u32 sync_id, u32 msg_test_id);
 int fimc_is_hw_logdump(struct fimc_is_interface *this);
 int fimc_is_hw_regdump(struct fimc_is_interface *this);
+/* NOTE(arm64): start/end are kernel virtual addresses; u32 truncated them */
 int fimc_is_hw_memdump(struct fimc_is_interface *this,
-	u32 start,
-	u32 end);
+	u32 *start,
+	u32 *end);
 int fimc_is_hw_enum(struct fimc_is_interface *this);
 int fimc_is_hw_open(struct fimc_is_interface *this,
 	u32 instance, u32 module, u32 info, u32 group, u32 flag,
