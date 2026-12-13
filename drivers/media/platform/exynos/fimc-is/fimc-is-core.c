@@ -181,8 +181,8 @@ static int fimc_is_ischain_allocmem(struct fimc_is_core *this)
 	dbg_core("Device vaddr = %08x , size = %08x\n",
 		this->minfo.dvaddr, FIMC_IS_A5_MEM_SIZE);
 
-	this->minfo.kvaddr = (u32)vb2_ion_private_vaddr(fw_cookie);
-	if (IS_ERR((void *)this->minfo.kvaddr)) {
+	this->minfo.kvaddr = vb2_ion_private_vaddr(fw_cookie);
+	if (IS_ERR(this->minfo.kvaddr)) {
 		err("Bitprocessor memory remap failed");
 		vb2_ion_private_free(fw_cookie);
 		this->minfo.kvaddr = 0;
@@ -194,7 +194,7 @@ static int fimc_is_ischain_allocmem(struct fimc_is_core *this)
 	vb2_ion_sync_for_device(fw_cookie, 0, fw_size, DMA_BIDIRECTIONAL);
 
 exit:
-	info("[COR] Device virtual for internal: %08x\n", this->minfo.kvaddr);
+	info("[COR] Device virtual for internal: %p\n", this->minfo.kvaddr);
 	this->minfo.fw_cookie = fw_cookie;
 
 	return ret;
